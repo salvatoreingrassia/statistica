@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valore atteso di una lotteria “Gratta e Vinci”</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] },
+                     svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px;
+         color: #333; margin: 0; padding: 0 16px 40px; background: #fff; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 18px 0 8px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px;
+             padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { flex: none; width: 100%; } }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .fg { margin-bottom: 14px; }
+  input[type=number], select { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc;
+                               border-radius: 4px; background: #fff; }
+  input[type=number]:focus, select:focus { border-color: #66afe9; outline: 0;
+                                            box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  .radio label { display: block; font-weight: 400; margin: 3px 0; cursor: pointer; }
+  button { padding: 5px 10px; font-size: 13px; border-radius: 4px; border: 1px solid #ccc;
+           background: #fff; cursor: pointer; }
+  button:hover { background: #e6e6e6; }
+  button.primary { background: #337ab7; color: #fff; border-color: #2e6da4; padding: 6px 14px; font-size: 14px; }
+  button.primary:hover { background: #286090; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  .riga { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  .riga.head { font-weight: 700; margin-bottom: 6px; }
+  .help { color: #737373; font-size: 13px; margin-top: 10px; }
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7;
+                 padding: 10px 15px; border-radius: 4px 4px 0 0; margin-bottom: -1px; font-size: 14px; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border-color: #ddd; border-bottom-color: #fff; }
+  .tab { display: none; padding-top: 18px; }
+  .tab.active { display: block; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 20px; }
+  @media (max-width: 600px) { .kpis { grid-template-columns: 1fr 1fr; } }
+  .kpi { background: #f7f7f9; border: 1px solid #e3e3e8; border-radius: 8px; padding: 10px 12px; min-height: 78px; }
+  .kpi .v { font-size: 21px; font-weight: 600; }
+  .kpi .l { font-size: 12px; color: #555; }
+  .neg { color: #b02a37; } .pos { color: #1a7f37; }
+  .formula { overflow-x: auto; padding: 4px 0; }
+  table { border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 10px; text-align: right; border-top: 1px solid #ddd; white-space: nowrap; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  tbody tr:hover { background: #f0f0f0; }
+  .tabwrap { overflow-x: auto; }
+  .err { color: #b02a37; padding: 6px 0; }
+  .plot { width: 100%; height: 340px; }
+  .simrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: end; margin-bottom: 10px; }
+  @media (max-width: 600px) { .simrow { grid-template-columns: 1fr 1fr; } }
+  .chk label { font-weight: 400; cursor: pointer; }
+  .teoria p { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+
+<h2>Valore atteso di una lotteria “Gratta e Vinci”</h2>
+
+<div class="layout">
+  <!-- ================= SIDEBAR ================= -->
+  <div class="sidebar" id="sidebar">
+    <div class="fg">
+      <label class="lab" for="preset">Esempio</label>
+      <select id="preset"></select>
+    </div>
+    <button id="carica">Carica esempio</button>
+    <hr>
+    <div class="fg">
+      <label class="lab" for="prezzo">Prezzo del biglietto c (€)</label>
+      <input type="number" id="prezzo" min="0.01" step="0.5">
+    </div>
+    <div class="fg radio">
+      <label class="lab">Come inserire le vincite</label>
+      <label><input type="radio" name="modo" value="conteggi" checked> Numero di biglietti vincenti nel lotto</label>
+      <label><input type="radio" name="modo" value="prob"> Probabilità di ciascun premio</label>
+    </div>
+    <div class="fg" id="boxN">
+      <label class="lab" for="N">Biglietti totali nel lotto (N)</label>
+      <input type="number" id="N" min="1" step="1000">
+    </div>
+    <div class="fg">
+      <label class="lab" for="k">Numero di livelli di premio</label>
+      <input type="number" id="k" min="1" max="15" step="1">
+    </div>
+    <div class="riga head"><span>Premio x (€)</span><span id="intest_q">N. biglietti vincenti</span></div>
+    <div id="righe"></div>
+    <div class="help">I biglietti non vincenti (premio 0) sono calcolati automaticamente.
+      Premi uguali su righe diverse vengono sommati.</div>
+  </div>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <div class="tabs" id="tabs">
+      <button class="active" data-tab="t_va">Valore atteso</button>
+      <button data-tab="t_graf">Grafici</button>
+      <button data-tab="t_sim">Simulazione</button>
+      <button data-tab="t_teo">Teoria</button>
+    </div>
+
+    <div class="tab active" id="t_va">
+      <div id="kpi"></div>
+      <h4>Calcolo</h4>
+      <div class="formula" id="formula"></div>
+      <h4>Distribuzione di X</h4>
+      <div class="tabwrap" id="tabella"></div>
+    </div>
+
+    <div class="tab" id="t_graf">
+      <div class="chk"><label><input type="checkbox" id="logy" checked> Scala logaritmica per le probabilità</label></div>
+      <div id="err_graf" class="err"></div>
+      <div id="g_pmf" class="plot"></div>
+      <div id="g_contr" class="plot"></div>
+      <div class="help">Il secondo grafico mostra quanto ciascun premio contribuisce a E[X]:
+        premi rarissimi ma enormi possono pesare quanto premi piccoli e frequenti.</div>
+    </div>
+
+    <div class="tab" id="t_sim">
+      <div class="simrow">
+        <div><label class="lab" for="m">Biglietti per giocatore</label><input type="number" id="m" value="500" min="1" max="100000"></div>
+        <div><label class="lab" for="R">Numero di giocatori</label><input type="number" id="R" value="1000" min="1" max="5000"></div>
+        <div><label class="lab" for="seme">Seme casuale</label><input type="number" id="seme" value="123"></div>
+        <div><button class="primary" id="simula">Simula</button></div>
+      </div>
+      <div id="sim_testo"></div>
+      <div id="g_media" class="plot" style="height:330px"></div>
+      <div id="g_hist" class="plot" style="height:330px"></div>
+    </div>
+
+    <div class="tab teoria" id="t_teo">
+      <p>Sia \(X\) il premio vinto con un biglietto scelto a caso. Se il lotto contiene
+        \(N\) biglietti, di cui \(n_i\) con premio \(x_i\), allora</p>
+      <p>$$P(X = x_i) = p_i = \frac{n_i}{N}, \qquad P(X = 0) = 1 - \sum_i p_i.$$</p>
+      <p>Il <strong>valore atteso</strong> della vincita è la media dei premi pesata con le probabilità:</p>
+      <p>$$E[X] = \sum_i x_i\, p_i = \frac{\sum_i x_i n_i}{N},$$</p>
+      <p>cioè il montepremi totale diviso per il numero di biglietti.</p>
+      <p>Il <strong>guadagno netto</strong> è \(G = X - c\) e, per linearità,
+        \(E[G] = E[X] - c\). Il gioco è <em>equo</em> se \(E[G] = 0\),
+        sfavorevole al giocatore se \(E[G] &lt; 0\).</p>
+      <p>Il rapporto \(E[X]/c\) è la quota del prezzo che in media torna al giocatore
+        (payout); \(1 - E[X]/c\) è il margine trattenuto in media dall'organizzatore.</p>
+      <p>La variabilità si misura con $$\mathrm{Var}(X) = E[X^2] - E[X]^2, \qquad \sigma_X = \sqrt{\mathrm{Var}(X)}.$$</p>
+      <p><strong>Legge dei grandi numeri.</strong> Comprando molti biglietti, il guadagno medio
+        per biglietto \(\bar G_m\) si avvicina a \(E[G]\): la scheda <em>Simulazione</em> lo mostra.
+        Con premi molto rari ed elevati la convergenza è lenta e la distribuzione del risultato
+        è fortemente asimmetrica.</p>
+      <p><strong>Lotto finito.</strong> Anche se i biglietti di un lotto sono estratti senza
+        reimmissione, per un singolo biglietto scelto a caso vale comunque
+        \(P(X = x_i) = n_i/N\), quindi il valore atteso per biglietto non cambia.
+        La simulazione usa l'estrazione con reimmissione, ottima approssimazione
+        quando \(N\) è molto grande.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Valore atteso di un "gratta e vinci" — versione HTML/JavaScript
+//  X = premio vinto con un biglietto,  G = X - c (guadagno netto)
+// =====================================================================
+const MAX_LIV = 15;
+
+// ---- Esempi (dati inventati, a scopo didattico) ----------------------
+const preset = {
+  "Biglietto da 5 € (esempio)": { prezzo: 5, N: 6e6,
+    premi: [5, 10, 20, 50, 100, 500, 10000, 500000],
+    n:     [1500000, 600000, 250000, 60000, 20000, 2000, 50, 2] },
+  "Biglietto da 2 € (esempio)": { prezzo: 2, N: 3e6,
+    premi: [2, 4, 10, 20, 50, 100, 1000, 100000],
+    n:     [600000, 300000, 80000, 20000, 4000, 1000, 100, 3] },
+  "Biglietto da 10 € (esempio)": { prezzo: 10, N: 4e6,
+    premi: [10, 20, 50, 100, 200, 1000, 100000, 1000000],
+    n:     [1000000, 400000, 160000, 30000, 5000, 1000, 20, 1] }
+};
+const valIniz = (v, i) => (i < v.length ? v[i] : 0);
+const signif = (v, d) => Number(Number(v).toPrecision(d));
+
+// ---- Formattazione all'italiana ---------------------------------------
+function num(v, d = 2) {
+  if (!isFinite(v)) return String(v);
+  const s = Math.abs(v).toFixed(d);
+  let [i, f] = s.split(".");
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return (v < 0 && Number(s) !== 0 ? "-" : "") + i + (f ? "," + f : "");
+}
+const eur = (v, d = 2) => num(v, d) + " €";
+const pct = (v, d = 1) => num(100 * v, d) + "%";
+function fprob(p) {
+  if (p > 0 && p < 1e-3) {
+    let [m, e] = p.toExponential(2).split("e");
+    const sg = e[0] === "-" ? "-" : "+";
+    e = e.replace(/^[+-]/, "").padStart(2, "0");
+    return m.replace(".", ",") + "e" + sg + e;
+  }
+  return num(p, 4);
+}
+const unosu = p => (p > 0 ? "1 su " + num(1 / Math.max(p, 1e-300), 1) : "—");
+const tex = (v, d = 4) => num(v, d).replace(/,/g, "{,}");
+function texp(v) {
+  if (v > 0 && v < 1e-3) {
+    const e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e);
+    return `${tex(m, 2)}\\times 10^{${e}}`;
+  }
+  return tex(v, 4);
+}
+const sum = a => a.reduce((s, v) => s + v, 0);
+const $ = id => document.getElementById(id);
+const kpi = (label, valore, classe = "") =>
+  `<div class="kpi"><div class="v ${classe}">${valore}</div><div class="l">${label}</div></div>`;
+
+// ---- Costruzione UI dinamica ------------------------------------------
+Object.keys(preset).forEach(n => { const o = document.createElement("option"); o.textContent = n; $("preset").appendChild(o); });
+const pIniz = preset[Object.keys(preset)[0]];
+$("prezzo").value = pIniz.prezzo; $("N").value = pIniz.N; $("k").value = pIniz.premi.length;
+for (let i = 1; i <= MAX_LIV; i++) {
+  const r = document.createElement("div");
+  r.className = "riga"; r.id = "riga_" + i;
+  r.innerHTML = `<input type="number" id="x_${i}" min="0" value="${valIniz(pIniz.premi, i - 1)}">
+                 <input type="number" id="q_${i}" min="0" value="${valIniz(pIniz.n, i - 1)}">`;
+  $("righe").appendChild(r);
+}
+
+const modo = () => document.querySelector('input[name=modo]:checked').value;
+const leggiNum = id => { const v = $(id).value.trim(); return v === "" ? NaN : Number(v); };
+const leggi = (pref, k) => Array.from({ length: k }, (_, i) => leggiNum(pref + (i + 1)));
+
+function aggiornaVisibilita() {
+  const k = leggiNum("k");
+  for (let i = 1; i <= MAX_LIV; i++) $("riga_" + i).style.display = (k >= i) ? "" : "none";
+  $("boxN").style.display = modo() === "conteggi" ? "" : "none";
+  $("intest_q").textContent = modo() === "conteggi" ? "N. biglietti vincenti" : "Probabilità";
+}
+
+// ---- Distribuzione di X e statistiche ---------------------------------
+class Errore extends Error {}
+const need = (cond, msg) => { if (!cond) throw new Errore(msg); };
+
+function distrib() {
+  let k = leggiNum("k");
+  need(!isNaN(k) && k >= 1 && k <= MAX_LIV, `Il numero di livelli deve essere tra 1 e ${MAX_LIV}.`);
+  k = Math.trunc(k);
+  const x = leggi("x_", k), q = leggi("q_", k);
+  need(x.every(v => !isNaN(v)) && q.every(v => !isNaN(v)), "Completa tutti i campi dei premi.");
+  need(x.every(v => v >= 0) && q.every(v => v >= 0), "Premi e quantità devono essere non negativi.");
+  let p;
+  if (modo() === "conteggi") {
+    const N = leggiNum("N");
+    need(!isNaN(N) && N > 0, "Indica il numero totale di biglietti N.");
+    need(sum(q) <= N, `I biglietti vincenti (${num(sum(q), 0)}) superano il totale N (${num(N, 0)}).`);
+    p = q.map(v => v / N);
+  } else {
+    need(sum(q) <= 1 + 1e-9, `La somma delle probabilità (${num(sum(q), 4)}) supera 1.`);
+    p = q;
+  }
+  // unisce premi uguali e ordina
+  const mappa = new Map();
+  [0, ...x].forEach((xi, i) => {
+    const pi = i === 0 ? Math.max(0, 1 - sum(p)) : p[i - 1];
+    mappa.set(xi, (mappa.get(xi) || 0) + pi);
+  });
+  const xs = [...mappa.keys()].sort((a, b) => a - b).filter(v => mappa.get(v) > 0);
+  return { x: xs, p: xs.map(v => mappa.get(v)) };
+}
+
+function stat(d) {
+  const c0 = leggiNum("prezzo");
+  need(!isNaN(c0) && c0 > 0, "Indica un prezzo positivo.");
+  const EX = sum(d.x.map((v, i) => v * d.p[i]));
+  const EX2 = sum(d.x.map((v, i) => v * v * d.p[i]));
+  const V = Math.max(EX2 - EX * EX, 0);
+  const sp = f => sum(d.p.filter((_, i) => f(d.x[i])));
+  return { EX, EX2, V, SD: Math.sqrt(V), c: c0, EG: EX - c0, RTP: EX / c0,
+           Pvinc: sp(v => v > 0), Prec: sp(v => v >= c0), Putile: sp(v => v > c0) };
+}
+
+const etichette = d => { const dx = d.x.every(v => v === Math.round(v)) ? 0 : 2; return d.x.map(v => num(v, dx)); };
+
+// ---- Rendering ----------------------------------------------------------
+const plotCfg = { responsive: true, displaylogo: false };
+const baseLayout = (titolo) => ({
+  title: { text: titolo, font: { size: 15 } }, separators: ",.",
+  margin: { l: 70, r: 15, t: 45, b: 80 }, plot_bgcolor: "#fff", paper_bgcolor: "#fff",
+  font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12 }
+});
+const typeset = el => { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(() => {}); };
+
+function renderValoreAtteso(d, s) {
+  $("kpi").innerHTML = `<div class="kpis">
+    ${kpi("Valore atteso della vincita  E[X]", eur(s.EX, 3))}
+    ${kpi("Guadagno netto atteso  E[G] = E[X] − c", eur(s.EG, 3), s.EG < 0 ? "neg" : "pos")}
+    ${kpi(`Payout E[X]/c  (margine banco ${pct(1 - s.RTP)})`, pct(s.RTP))}
+    ${kpi("Deviazione standard di X", eur(s.SD))}
+    ${kpi(`P(vincere qualcosa) — ${unosu(s.Pvinc)}`, pct(s.Pvinc, 2))}
+    ${kpi(`P(vincere più del prezzo) — ${unosu(s.Putile)}`, pct(s.Putile, 3))}
+  </div>`;
+
+  const dx = d.x.every(v => v === Math.round(v)) ? 0 : 2;
+  let termini = d.x.map((v, i) => `${tex(v, dx)}\\cdot ${texp(d.p[i])}`);
+  if (termini.length > 6) termini = [...termini.slice(0, 3), "\\dots", ...termini.slice(-2)];
+  $("formula").innerHTML =
+    `<p>$$E[X] = \\sum_i x_i\\,P(X=x_i) = ${termini.join(" + ")} = ${tex(s.EX, 4)}$$</p>` +
+    `<p>$$E[G] = E[X] - c = ${tex(s.EX, 4)} - ${tex(s.c, 2)} = ${tex(s.EG, 4)}$$</p>` +
+    `<p>$$\\mathrm{Var}(X) = E[X^2] - E[X]^2 = ${tex(s.EX2, 2)} - ${tex(s.EX, 4)}^2 = ${tex(s.V, 2)}, \\qquad \\sigma_X = ${tex(s.SD, 2)}$$</p>`;
+  typeset($("formula"));
+
+  const contr = d.x.map((v, i) => v * d.p[i]);
+  let righe = d.x.map((v, i) => [eur(v), eur(v - s.c), fprob(d.p[i]), unosu(d.p[i]), eur(contr[i], 4),
+                                  s.EX > 0 ? pct(contr[i] / s.EX) : "—"]);
+  righe.push(["Totale", "", num(sum(d.p), 4), "", eur(s.EX, 4), s.EX > 0 ? pct(1) : "—"]);
+  const intest = ["Premio x", "Netto x − c", "P(X = x)", "Frequenza", "x · P(X = x)", "Quota di E[X]"];
+  $("tabella").innerHTML = `<table><thead><tr>${intest.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${righe.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function renderGrafici(d, s) {
+  const et = etichette(d), logy = $("logy").checked;
+  const minp = Math.min(...d.p), maxp = Math.max(...d.p);
+  const lay1 = baseLayout("Distribuzione di probabilità del premio X");
+  lay1.xaxis = { type: "category", title: { text: "Premio x (€)" }, tickangle: -90 };
+  lay1.yaxis = logy ? { type: "log", range: [Math.log10(minp / 2), 0], title: { text: "P(X = x)" }, exponentformat: "power" }
+                    : { range: [0, maxp * 1.08], title: { text: "P(X = x)" } };
+  Plotly.react("g_pmf", [{ type: "bar", x: et, y: d.p,
+    marker: { color: d.x.map(v => v === 0 ? "#b3b3b3" : "#3b6ea8") },
+    hovertemplate: "x = %{x} €<br>P = %{y:.3e}<extra></extra>" }], lay1, plotCfg);
+
+  const lay2 = baseLayout(`Contributo di ciascun premio a E[X] = ${eur(s.EX, 3)}`);
+  lay2.xaxis = { type: "category", title: { text: "Premio x (€)" }, tickangle: -90 };
+  lay2.yaxis = { title: { text: "x · P(X = x)  (€)" }, rangemode: "tozero" };
+  Plotly.react("g_contr", [{ type: "bar", x: et, y: d.x.map((v, i) => v * d.p[i]), marker: { color: "#e0a030" },
+    hovertemplate: "x = %{x} €<br>contributo = %{y:.4f} €<extra></extra>" }], lay2, plotCfg);
+}
+
+// ---- Simulazione ----------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let simRis = null;
+
+function simula() {
+  try {
+    const d = distrib(), s = stat(d);
+    let m = leggiNum("m"), R = leggiNum("R");
+    need(!isNaN(m) && m >= 1 && m <= 1e5, "Biglietti per giocatore: tra 1 e 100.000.");
+    need(!isNaN(R) && R >= 1 && R <= 5000, "Numero di giocatori: tra 1 e 5.000.");
+    need(m * R <= 2e7, "Ridurre biglietti × giocatori (max 20 milioni di estrazioni).");
+    m = Math.trunc(m); R = Math.trunc(R);
+    const seme = leggiNum("seme");
+    const rng = mulberry32(isNaN(seme) ? (Math.random() * 2 ** 32) >>> 0 : Math.trunc(seme));
+    const cdf = []; let acc = 0; d.p.forEach(v => { acc += v; cdf.push(acc); });
+    const tot = acc;
+    const estraiUno = () => {
+      const u = rng() * tot; let lo = 0, hi = cdf.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (u < cdf[mid]) hi = mid; else lo = mid + 1; }
+      return d.x[lo];
+    };
+    const uno = new Float64Array(m);
+    for (let i = 0; i < m; i++) uno[i] = estraiUno() - s.c;          // un giocatore
+    const totali = new Float64Array(R);
+    for (let r = 0; r < R; r++) { let sm = 0; for (let i = 0; i < m; i++) sm += estraiUno(); totali[r] = sm - m * s.c; }
+    simRis = { uno, tot: totali, m, R, s };
+  } catch (e) {
+    if (!(e instanceof Errore)) throw e;
+    simRis = { errore: e.message };
+  }
+  renderSim();
+}
+
+function renderSim() {
+  const z = simRis;
+  if (!z) return;
+  if (z.errore) {
+    $("sim_testo").innerHTML = `<div class="err">${z.errore}</div>`;
+    Plotly.purge("g_media"); Plotly.purge("g_hist"); return;
+  }
+  const s = z.s;
+  const sUno = z.uno.reduce((a, b) => a + b, 0);
+  const tot = Array.from(z.tot);
+  const mediaTot = sum(tot) / z.R;
+  $("sim_testo").innerHTML = `<ul>
+    <li>Un giocatore compra ${num(z.m, 0)} biglietti: spende ${eur(z.m * s.c)}, vince ${eur(sUno + z.m * s.c)}, risultato netto ${eur(sUno)}.</li>
+    <li>Guadagno medio per biglietto osservato: ${eur(sUno / z.m, 3)}  (teorico E[G] = ${eur(s.EG, 3)}).</li>
+    <li>Su ${num(z.R, 0)} giocatori: risultato netto medio ${eur(mediaTot)} (teorico ${eur(z.m * s.EG)}); in attivo il ${pct(tot.filter(v => v > 0).length / z.R)}; peggiore ${eur(Math.min(...tot))}, migliore ${eur(Math.max(...tot))}.</li>
+  </ul>`;
+
+  if (!$("t_sim").classList.contains("active")) return;   // i grafici si disegnano quando la scheda è visibile
+
+  const media = new Array(z.m); let c = 0;
+  for (let i = 0; i < z.m; i++) { c += z.uno[i]; media[i] = c / (i + 1); }
+  const xs = Array.from({ length: z.m }, (_, i) => i + 1);
+  const lay1 = baseLayout("Legge dei grandi numeri: media cumulata del guadagno netto");
+  lay1.xaxis = { title: { text: "Numero di biglietti acquistati" } };
+  lay1.yaxis = { title: { text: "Guadagno medio per biglietto (€)" } };
+  lay1.margin.b = 55; lay1.legend = { x: 1, xanchor: "right", y: 1, bgcolor: "rgba(0,0,0,0)" };
+  Plotly.react("g_media", [
+    { type: z.m > 20000 ? "scattergl" : "scatter", mode: "lines", x: xs, y: media, name: "media osservata",
+      line: { color: "#3b6ea8", width: 1.5 } },
+    { type: "scatter", mode: "lines", x: [1, z.m], y: [s.EG, s.EG], name: "E[G] teorico",
+      line: { color: "#b02a37", dash: "dash", width: 2 } },
+    { type: "scatter", mode: "lines", x: [1, z.m], y: [0, 0], showlegend: false, hoverinfo: "skip",
+      line: { color: "#808080", dash: "dot", width: 1 } }
+  ], lay1, plotCfg);
+
+  const lay2 = baseLayout(`Risultato netto di ${num(z.R, 0)} giocatori`);
+  lay2.xaxis = { title: { text: `Risultato netto dopo ${num(z.m, 0)} biglietti (€)` } };
+  lay2.yaxis = { title: { text: "Numero di giocatori" } };
+  lay2.margin.b = 55; lay2.bargap = 0.02; lay2.legend = { x: 1, xanchor: "right", y: 1, bgcolor: "rgba(0,0,0,0)" };
+  lay2.shapes = [
+    { type: "line", xref: "x", yref: "paper", x0: z.m * s.EG, x1: z.m * s.EG, y0: 0, y1: 1, line: { color: "#b02a37", dash: "dash", width: 2 } },
+    { type: "line", xref: "x", yref: "paper", x0: 0, x1: 0, y0: 0, y1: 1, line: { color: "#4d4d4d", dash: "dot", width: 1.5 } }
+  ];
+  Plotly.react("g_hist", [
+    { type: "histogram", x: tot, nbinsx: 50, marker: { color: "#9fbcdc", line: { color: "#fff", width: 1 } }, showlegend: false,
+      hovertemplate: "%{x}<br>%{y} giocatori<extra></extra>" },
+    { type: "scatter", mode: "lines", x: [null], y: [null], name: "valore atteso m·E[G]", line: { color: "#b02a37", dash: "dash", width: 2 } },
+    { type: "scatter", mode: "lines", x: [null], y: [null], name: "pareggio", line: { color: "#4d4d4d", dash: "dot", width: 2 } }
+  ], lay2, plotCfg);
+}
+
+// ---- Aggiornamento generale -------------------------------------------------
+function aggiorna() {
+  aggiornaVisibilita();
+  try {
+    const d = distrib(), s = stat(d);
+    renderValoreAtteso(d, s);
+    $("err_graf").textContent = "";
+    if ($("t_graf").classList.contains("active")) renderGrafici(d, s);
+  } catch (e) {
+    if (!(e instanceof Errore)) throw e;
+    const msg = `<div class="err">${e.message}</div>`;
+    $("kpi").innerHTML = msg; $("formula").innerHTML = msg; $("tabella").innerHTML = msg;
+    $("err_graf").textContent = e.message;
+    Plotly.purge("g_pmf"); Plotly.purge("g_contr");
+  }
+}
+
+// ---- Eventi -------------------------------------------------------------------
+$("sidebar").addEventListener("input", e => { if (e.target.name !== "modo") aggiorna(); });
+$("logy").addEventListener("change", aggiorna);
+$("simula").addEventListener("click", simula);
+
+$("carica").addEventListener("click", () => {
+  const p = preset[$("preset").value];
+  $("prezzo").value = p.prezzo; $("N").value = p.N; $("k").value = p.premi.length;
+  const q = modo() === "conteggi" ? p.n : p.n.map(v => signif(v / p.N, 6));
+  for (let i = 1; i <= MAX_LIV; i++) { $("x_" + i).value = valIniz(p.premi, i - 1); $("q_" + i).value = valIniz(q, i - 1); }
+  aggiorna();
+});
+
+// Cambio modalità: converte conteggi <-> probabilità
+document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener("change", () => {
+  const N = leggiNum("N");
+  if (!isNaN(N) && N > 0) {
+    const q = leggi("q_", MAX_LIV);
+    const nuovo = q.map(v => modo() === "prob" ? signif(v / N, 6) : Math.round(v * N));
+    nuovo.forEach((v, i) => { if (!isNaN(v)) $("q_" + (i + 1)).value = v; });
+  }
+  aggiorna();
+}));
+
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === b.dataset.tab));
+  if (b.dataset.tab === "t_graf") aggiorna();
+  if (b.dataset.tab === "t_sim") renderSim();
+  if (b.dataset.tab === "t_teo") typeset($("t_teo"));
+}));
+
+// Avvio
+aggiorna();
+simula();     // come ignoreNULL = FALSE: prima simulazione all'apertura
+</script>
+</body>
+</html>
