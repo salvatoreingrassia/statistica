@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Istogrammi: analisi interattiva</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333;
+         margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { flex: none; width: 100%; } }
+  .fg { margin-bottom: 15px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 5px; }
+  .radio label, .chk label { display: block; font-weight: 400; margin: 3px 0; cursor: pointer; }
+  select { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  input[type=file] { font-size: 13px; width: 100%; }
+  .slider-val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px;
+                padding: 1px 7px; font-size: 12px; margin-left: 6px; }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .range-lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  button { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button:hover { background: #e6e6e6; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .err { color: #b02a37; font-size: 13px; }
+  #istogramma { width: 100%; height: 500px; }
+  pre { background: #f5f5f5; border: 1px solid #ccc; border-radius: 4px; padding: 9.5px; font-size: 13px;
+        font-family: Menlo, Monaco, Consolas, "Courier New", monospace; overflow-x: auto; min-height: 20px; }
+</style>
+</head>
+<body>
+
+<h2>Istogrammi: analisi interattiva</h2>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="fg radio">
+      <label class="lab">Dataset:</label>
+      <label><input type="radio" name="fonte_dati" value="iris" checked> Esempio #1 (iris)</label>
+      <label><input type="radio" name="fonte_dati" value="mtcars"> Esempio #2 (mtcars)</label>
+      <label><input type="radio" name="fonte_dati" value="csv"> Carica un file dati CSV</label>
+    </div>
+
+    <div class="fg" id="box_csv" style="display:none">
+      <label class="lab" for="file_csv">seleziona un file dati CSV</label>
+      <input type="file" id="file_csv" accept=".csv">
+      <div id="csv_msg" class="err"></div>
+    </div>
+
+    <div class="fg" id="selettore_variabile"></div>
+
+    <div class="fg">
+      <label class="lab" for="n_bins">Numero di classi (bins): <span class="slider-val" id="n_bins_val">20</span></label>
+      <input type="range" id="n_bins" min="1" max="50" step="1" value="20">
+      <div class="range-lim"><span>1</span><span>50</span></div>
+    </div>
+
+    <div class="fg">
+      <label class="lab" for="colore">Colore delle barre:</label>
+      <select id="colore">
+        <option value="#4C72B0" selected>Azzurro</option>
+        <option value="#55A868">Verde</option>
+        <option value="#C44E52">Rosso</option>
+        <option value="#8172B2">Violetto</option>
+      </select>
+    </div>
+
+    <div class="fg chk">
+      <label><input type="checkbox" id="mostra_densita"> Mostra curva di densità</label>
+      <label><input type="checkbox" id="mostra_media"> Mostra valore medio</label>
+    </div>
+
+    <hr>
+    <button id="scarica_plot">&#x2B73; scarica il grafico (PNG)</button>
+  </div>
+
+  <div class="main">
+    <div id="istogramma"></div>
+    <pre id="statistiche"></pre>
+  </div>
+</div>
+
+<script>
+// Dataset di esempio (iris e mtcars di R, colonne come vettori)
+const DATASET = {"iris":{"Sepal.Length":[5.1,4.9,4.7,4.6,5,5.4,4.6,5,4.4,4.9,5.4,4.8,4.8,4.3,5.8,5.7,5.4,5.1,5.7,5.1,5.4,5.1,4.6,5.1,4.8,5,5,5.2,5.2,4.7,4.8,5.4,5.2,5.5,4.9,5,5.5,4.9,4.4,5.1,5,4.5,4.4,5,5.1,4.8,5.1,4.6,5.3,5,7,6.4,6.9,5.5,6.5,5.7,6.3,4.9,6.6,5.2,5,5.9,6,6.1,5.6,6.7,5.6,5.8,6.2,5.6,5.9,6.1,6.3,6.1,6.4,6.6,6.8,6.7,6,5.7,5.5,5.5,5.8,6,5.4,6,6.7,6.3,5.6,5.5,5.5,6.1,5.8,5,5.6,5.7,5.7,6.2,5.1,5.7,6.3,5.8,7.1,6.3,6.5,7.6,4.9,7.3,6.7,7.2,6.5,6.4,6.8,5.7,5.8,6.4,6.5,7.7,7.7,6,6.9,5.6,7.7,6.3,6.7,7.2,6.2,6.1,6.4,7.2,7.4,7.9,6.4,6.3,6.1,7.7,6.3,6.4,6,6.9,6.7,6.9,5.8,6.8,6.7,6.7,6.3,6.5,6.2,5.9],"Sepal.Width":[3.5,3,3.2,3.1,3.6,3.9,3.4,3.4,2.9,3.1,3.7,3.4,3,3,4,4.4,3.9,3.5,3.8,3.8,3.4,3.7,3.6,3.3,3.4,3,3.4,3.5,3.4,3.2,3.1,3.4,4.1,4.2,3.1,3.2,3.5,3.6,3,3.4,3.5,2.3,3.2,3.5,3.8,3,3.8,3.2,3.7,3.3,3.2,3.2,3.1,2.3,2.8,2.8,3.3,2.4,2.9,2.7,2,3,2.2,2.9,2.9,3.1,3,2.7,2.2,2.5,3.2,2.8,2.5,2.8,2.9,3,2.8,3,2.9,2.6,2.4,2.4,2.7,2.7,3,3.4,3.1,2.3,3,2.5,2.6,3,2.6,2.3,2.7,3,2.9,2.9,2.5,2.8,3.3,2.7,3,2.9,3,3,2.5,2.9,2.5,3.6,3.2,2.7,3,2.5,2.8,3.2,3,3.8,2.6,2.2,3.2,2.8,2.8,2.7,3.3,3.2,2.8,3,2.8,3,2.8,3.8,2.8,2.8,2.6,3,3.4,3.1,3,3.1,3.1,3.1,2.7,3.2,3.3,3,2.5,3,3.4,3],"Petal.Length":[1.4,1.4,1.3,1.5,1.4,1.7,1.4,1.5,1.4,1.5,1.5,1.6,1.4,1.1,1.2,1.5,1.3,1.4,1.7,1.5,1.7,1.5,1,1.7,1.9,1.6,1.6,1.5,1.4,1.6,1.6,1.5,1.5,1.4,1.5,1.2,1.3,1.4,1.3,1.5,1.3,1.3,1.3,1.6,1.9,1.4,1.6,1.4,1.5,1.4,4.7,4.5,4.9,4,4.6,4.5,4.7,3.3,4.6,3.9,3.5,4.2,4,4.7,3.6,4.4,4.5,4.1,4.5,3.9,4.8,4,4.9,4.7,4.3,4.4,4.8,5,4.5,3.5,3.8,3.7,3.9,5.1,4.5,4.5,4.7,4.4,4.1,4,4.4,4.6,4,3.3,4.2,4.2,4.2,4.3,3,4.1,6,5.1,5.9,5.6,5.8,6.6,4.5,6.3,5.8,6.1,5.1,5.3,5.5,5,5.1,5.3,5.5,6.7,6.9,5,5.7,4.9,6.7,4.9,5.7,6,4.8,4.9,5.6,5.8,6.1,6.4,5.6,5.1,5.6,6.1,5.6,5.5,4.8,5.4,5.6,5.1,5.1,5.9,5.7,5.2,5,5.2,5.4,5.1],"Petal.Width":[0.2,0.2,0.2,0.2,0.2,0.4,0.3,0.2,0.2,0.1,0.2,0.2,0.1,0.1,0.2,0.4,0.4,0.3,0.3,0.3,0.2,0.4,0.2,0.5,0.2,0.2,0.4,0.2,0.2,0.2,0.2,0.4,0.1,0.2,0.2,0.2,0.2,0.1,0.2,0.2,0.3,0.3,0.2,0.6,0.4,0.3,0.2,0.2,0.2,0.2,1.4,1.5,1.5,1.3,1.5,1.3,1.6,1,1.3,1.4,1,1.5,1,1.4,1.3,1.4,1.5,1,1.5,1.1,1.8,1.3,1.5,1.2,1.3,1.4,1.4,1.7,1.5,1,1.1,1,1.2,1.6,1.5,1.6,1.5,1.3,1.3,1.3,1.2,1.4,1.2,1,1.3,1.2,1.3,1.3,1.1,1.3,2.5,1.9,2.1,1.8,2.2,2.1,1.7,1.8,1.8,2.5,2,1.9,2.1,2,2.4,2.3,1.8,2.2,2.3,1.5,2.3,2,2,1.8,2.1,1.8,1.8,1.8,2.1,1.6,1.9,2,2.2,1.5,1.4,2.3,2.4,1.8,1.8,2.1,2.4,2.3,1.9,2.3,2.5,2.3,1.9,2,2.3,1.8],"Species":["setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","setosa","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","versicolor","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica","virginica"]},"mtcars":{"mpg":[21,21,22.8,21.4,18.7,18.1,14.3,24.4,22.8,19.2,17.8,16.4,17.3,15.2,10.4,10.4,14.7,32.4,30.4,33.9,21.5,15.5,15.2,13.3,19.2,27.3,26,30.4,15.8,19.7,15,21.4],"cyl":[6,6,4,6,8,6,8,4,4,6,6,8,8,8,8,8,8,4,4,4,4,8,8,8,8,4,4,4,8,6,8,4],"disp":[160,160,108,258,360,225,360,146.7,140.8,167.6,167.6,275.8,275.8,275.8,472,460,440,78.7,75.7,71.1,120.1,318,304,350,400,79,120.3,95.1,351,145,301,121],"hp":[110,110,93,110,175,105,245,62,95,123,123,180,180,180,205,215,230,66,52,65,97,150,150,245,175,66,91,113,264,175,335,109],"drat":[3.9,3.9,3.85,3.08,3.15,2.76,3.21,3.69,3.92,3.92,3.92,3.07,3.07,3.07,2.93,3,3.23,4.08,4.93,4.22,3.7,2.76,3.15,3.73,3.08,4.08,4.43,3.77,4.22,3.62,3.54,4.11],"wt":[2.62,2.875,2.32,3.215,3.44,3.46,3.57,3.19,3.15,3.44,3.44,4.07,3.73,3.78,5.25,5.424,5.345,2.2,1.615,1.835,2.465,3.52,3.435,3.84,3.845,1.935,2.14,1.513,3.17,2.77,3.57,2.78],"qsec":[16.46,17.02,18.61,19.44,17.02,20.22,15.84,20,22.9,18.3,18.9,17.4,17.6,18,17.98,17.82,17.42,19.47,18.52,19.9,20.01,16.87,17.3,15.41,17.05,18.9,16.7,16.9,14.5,15.5,14.6,18.6],"vs":[0,0,1,1,0,1,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1,0,1,0,0,0,1],"am":[1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1],"gear":[4,4,4,3,3,3,3,4,4,4,4,3,3,3,3,3,3,4,4,4,3,3,3,3,3,4,5,5,5,5,5,4],"carb":[4,4,1,1,2,1,4,2,2,4,4,3,3,3,4,4,4,1,2,1,1,2,2,4,2,1,2,2,4,6,8,2]}};
+
+const $ = id => document.getElementById(id);
+const fonte = () => document.querySelector('input[name=fonte_dati]:checked').value;
+let datiCsv = null;          // dataframe caricato dall'utente
+let variabile = null;        // variabile scelta
+
+// ---------------------------------------------------------------------
+//  Lettura CSV (come read.csv: separatore ",", intestazione, "NA" = mancante)
+// ---------------------------------------------------------------------
+function parseCSV(testo) {
+  const righe = []; let riga = [], campo = "", virg = false, i = 0;
+  testo = testo.replace(/^﻿/, "");
+  while (i < testo.length) {
+    const ch = testo[i];
+    if (virg) {
+      if (ch === '"') { if (testo[i + 1] === '"') { campo += '"'; i++; } else virg = false; }
+      else campo += ch;
+    } else if (ch === '"') virg = true;
+    else if (ch === ",") { riga.push(campo); campo = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && testo[i + 1] === "\n") i++;
+      riga.push(campo); campo = "";
+      if (riga.length > 1 || riga[0] !== "") righe.push(riga);
+      riga = [];
+    } else campo += ch;
+    i++;
+  }
+  if (campo !== "" || riga.length) { riga.push(campo); if (riga.length > 1 || riga[0] !== "") righe.push(riga); }
+  return righe;
+}
+
+function makeNames(nomi) {                       // come make.names(unique = TRUE)
+  const visti = {};
+  return nomi.map((n, j) => {
+    let s = String(n).trim().replace(/[^A-Za-z0-9._À-ɏ]/g, ".");
+    if (s === "") s = "X" + (j > 0 ? "." + j : "");
+    if (/^([0-9_]|\.[0-9])/.test(s)) s = "X" + s;
+    let base = s, k = 0;
+    while (visti[s]) s = base + "." + (++k);
+    visti[s] = true; return s;
+  });
+}
+
+function leggiCSV(testo) {
+  const righe = parseCSV(testo);
+  if (righe.length === 0) throw new Error("Il file è vuoto.");
+  let intest = righe[0], corpo = righe.slice(1);
+  const ncol = Math.max(...corpo.map(r => r.length), intest.length);
+  if (corpo.length && intest.length === ncol - 1) corpo = corpo.map(r => r.slice(1));   // nomi di riga
+  const nomi = makeNames(intest);
+  const df = {};
+  nomi.forEach((nome, j) => {
+    const grezzi = corpo.map(r => (r[j] === undefined ? "" : r[j].trim()));
+    const mancante = v => v === "" || v === "NA";
+    const numerica = grezzi.some(v => !mancante(v)) &&
+                     grezzi.every(v => mancante(v) || (!isNaN(Number(v)) && /^[-+]?(\d|\.\d|Inf)/i.test(v)));
+    df[nome] = numerica ? grezzi.map(v => (mancante(v) ? null : Number(v))) : grezzi;
+  });
+  return df;
+}
+
+// ---------------------------------------------------------------------
+//  Dataset corrente e selettore della variabile
+// ---------------------------------------------------------------------
+function dati() {
+  const f = fonte();
+  if (f === "csv") return datiCsv;      // req(input$file_csv)
+  return DATASET[f];
+}
+const isNumerica = col => col.some(v => typeof v === "number");
+
+function aggiornaSelettore() {
+  const df = dati(), box = $("selettore_variabile");
+  if (!df) { box.innerHTML = ""; variabile = null; return; }
+  const numeriche = Object.keys(df).filter(n => isNumerica(df[n]));
+  if (numeriche.length === 0) {
+    box.innerHTML = `<div class="err">Nessuna variabile numerica nel dataset.</div>`;
+    variabile = null; return;
+  }
+  variabile = numeriche[0];
+  box.innerHTML = `<label class="lab" for="variabile">Variabile da analizzare:</label>
+    <select id="variabile">${numeriche.map(n => `<option>${n.replace(/</g, "&lt;")}</option>`).join("")}</select>`;
+  $("variabile").addEventListener("change", e => { variabile = e.target.value; disegna(); });
+}
+
+// ---------------------------------------------------------------------
+//  Statistica: classi come ggplot2 (bins), densità kernel, quantili tipo 7
+// ---------------------------------------------------------------------
+function breaksGgplot(min, max, bins) {
+  if (max === min) { min -= 0.1; max += 0.1; }               // dati costanti
+  let width, boundary;
+  if (bins === 1) { width = max - min; boundary = min; }
+  else { width = (max - min) / (bins - 1); boundary = width / 2; }
+  const shift = Math.floor((min - boundary) / width);
+  const origin = boundary + shift * width;
+  const maxX = max + (1 - 1e-8) * width;
+  const br = [];
+  for (let b = origin; b <= maxX + 1e-12 * Math.abs(width); b += width) br.push(b);
+  if (br.length === 1) br.push(br[0] + width);
+  return br;
+}
+
+function istogramma(x, bins) {
+  const n = x.length;
+  const br = breaksGgplot(Math.min(...x), Math.max(...x), bins);
+  const fuzz = 1e-7 * (br[1] - br[0]);
+  const conte = new Array(br.length - 1).fill(0);
+  for (const v of x) {          // classi chiuse a destra, la prima anche a sinistra
+    let j = 0;
+    while (j < conte.length - 1 && v > br[j + 1] + fuzz) j++;
+    conte[j]++;
+  }
+  return conte.map((c, j) => ({ x0: br[j], x1: br[j + 1], dens: c / (n * (br[j + 1] - br[j])) }));
+}
+
+function quantile(ord, p) {                 // tipo 7 (default di R)
+  const h = (ord.length - 1) * p, lo = Math.floor(h), hi = Math.ceil(h);
+  return ord[lo] + (h - lo) * (ord[hi] - ord[lo]);
+}
+const media = x => x.reduce((s, v) => s + v, 0) / x.length;
+function sd(x) { const m = media(x); return Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / (x.length - 1)); }
+
+function bwNrd0(x) {                         // bw.nrd0 di R
+  const ord = [...x].sort((a, b) => a - b);
+  const hi = sd(x);
+  let lo = Math.min(hi, (quantile(ord, 0.75) - quantile(ord, 0.25)) / 1.34);
+  if (!(lo > 0)) lo = hi || Math.abs(ord[0]) || 1;
+  return 0.9 * lo * Math.pow(x.length, -0.2);
+}
+
+function densita(x) {                        // come geom_density: kernel gaussiano, 512 punti sul range
+  const bw = bwNrd0(x), n = x.length, a = Math.min(...x), b = Math.max(...x);
+  const gx = [], gy = [], c = 1 / (n * bw * Math.sqrt(2 * Math.PI));
+  for (let i = 0; i < 512; i++) {
+    const t = a + (b - a) * i / 511; let s = 0;
+    for (const v of x) { const z = (t - v) / bw; s += Math.exp(-0.5 * z * z); }
+    gx.push(t); gy.push(s * c);
+  }
+  return { x: gx, y: gy };
+}
+
+// formato di print(summary(x)): 4 cifre significative, decimali comuni
+function formatoR(valori, cifre = 4) {
+  const dec = valori.map(v => {
+    if (!isFinite(v)) return 0;
+    const s = String(Number(v.toPrecision(cifre)));
+    if (s.includes("e")) return 0;
+    return s.includes(".") ? s.split(".")[1].length : 0;
+  });
+  const d = Math.min(Math.max(...dec), 15);
+  return valori.map(v => v.toFixed(d));
+}
+
+// ---------------------------------------------------------------------
+//  Grafico e statistiche
+// ---------------------------------------------------------------------
+function costruisciGrafico() {
+  const df = dati();
+  if (!df || !variabile || !(variabile in df)) return null;
+  const tutti = df[variabile];
+  const x = tutti.filter(v => typeof v === "number" && isFinite(v));
+  if (x.length === 0) return null;
+  const bins = Number($("n_bins").value), col = $("colore").value;
+  const h = istogramma(x, bins);
+  const tracce = [{
+    type: "bar", x: h.map(b => (b.x0 + b.x1) / 2), y: h.map(b => b.dens), width: h.map(b => b.x1 - b.x0),
+    marker: { color: col, opacity: 0.9, line: { color: "white", width: 0.8 } }, showlegend: false,
+    customdata: h.map(b => [b.x0, b.x1]),
+    hovertemplate: "(%{customdata[0]:.4g}, %{customdata[1]:.4g}]<br>densità = %{y:.4g}<extra></extra>"
+  }];
+  if ($("mostra_densita").checked && x.length >= 2) {
+    const d = densita(x);
+    tracce.push({ type: "scatter", mode: "lines", x: d.x, y: d.y, line: { color: "darkred", width: 2.5 },
+                  showlegend: false, hovertemplate: "x = %{x:.4g}<br>densità = %{y:.4g}<extra></extra>" });
+  }
+  const shapes = [];
+  if ($("mostra_media").checked) {
+    const m = media(x);
+    shapes.push({ type: "line", xref: "x", yref: "paper", x0: m, x1: m, y0: 0, y1: 1,
+                  line: { color: "black", dash: "dash", width: 2 } });
+  }
+  const griglia = { gridcolor: "#ebebeb", zeroline: false, showline: false, ticks: "",
+                    tickfont: { color: "#4d4d4d" }, automargin: true };
+  const layout = {
+    title: { text: "Istogramma di  " + variabile, x: 0.02, xanchor: "left", font: { size: 17 } },
+    xaxis: { ...griglia, title: { text: variabile } },
+    yaxis: { ...griglia, title: { text: "Densità" }, rangemode: "tozero" },
+    bargap: 0, shapes, plot_bgcolor: "white", paper_bgcolor: "white",
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 14, color: "#1a1a1a" },
+    margin: { l: 70, r: 20, t: 55, b: 60 }
+  };
+  return { tracce, layout, tutti, x };
+}
+
+function disegna() {
+  const g = costruisciGrafico();
+  $("scarica_plot").disabled = !g;
+  if (!g) { Plotly.purge("istogramma"); $("statistiche").textContent = ""; return; }
+  Plotly.react("istogramma", g.tracce, g.layout, { responsive: true, displaylogo: false });
+
+  // Statistiche descrittive (come renderPrint di summary e sd)
+  const ord = [...g.x].sort((a, b) => a - b);
+  const nomi = ["Min.", "1st Qu.", "Median", "Mean", "3rd Qu.", "Max."];
+  let val = formatoR([ord[0], quantile(ord, .25), quantile(ord, .5), media(g.x), quantile(ord, .75), ord[ord.length - 1]]);
+  const nNA = g.tutti.length - g.x.length;
+  if (nNA > 0) { nomi.push("NA's"); val.push(String(nNA)); }
+  const w = nomi.map((n, i) => Math.max(n.length, val[i].length));
+  const sdTxt = g.x.length > 1 ? String(Number(sd(g.x).toFixed(3))) : "NA";
+  $("statistiche").textContent =
+    `Statistiche descrittive per: ${variabile} \n----------------------------------------\n` +
+    nomi.map((n, i) => n.padStart(w[i])).join(" ") + " \n" +
+    val.map((v, i) => v.padStart(w[i])).join(" ") + " \n" +
+    `Scarto quadratico medio: ${sdTxt} \n`;
+}
+
+// ---------------------------------------------------------------------
+//  Eventi
+// ---------------------------------------------------------------------
+document.querySelectorAll('input[name=fonte_dati]').forEach(r => r.addEventListener("change", () => {
+  $("box_csv").style.display = fonte() === "csv" ? "" : "none";
+  aggiornaSelettore(); disegna();
+}));
+
+$("file_csv").addEventListener("change", e => {
+  const f = e.target.files[0];
+  $("csv_msg").textContent = "";
+  if (!f) return;
+  const lettore = new FileReader();
+  lettore.onload = () => {
+    try { datiCsv = leggiCSV(lettore.result); }
+    catch (err) { datiCsv = null; $("csv_msg").textContent = "Errore nella lettura del file: " + err.message; }
+    aggiornaSelettore(); disegna();
+  };
+  lettore.readAsText(f);
+});
+
+$("n_bins").addEventListener("input", e => { $("n_bins_val").textContent = e.target.value; disegna(); });
+["colore", "mostra_densita", "mostra_media"].forEach(id => $(id).addEventListener("change", disegna));
+
+// Download del grafico corrente in PNG (8 × 6 pollici a 300 dpi = 2400 × 1800 px)
+$("scarica_plot").addEventListener("click", () => {
+  const g = costruisciGrafico();
+  if (!g) return;
+  const tmp = document.createElement("div");
+  tmp.style.cssText = "position:absolute;left:-10000px;width:800px;height:600px";
+  document.body.appendChild(tmp);
+  Plotly.newPlot(tmp, g.tracce, g.layout, { staticPlot: true })
+    .then(() => Plotly.downloadImage(tmp, { format: "png", width: 800, height: 600, scale: 3,
+                                            filename: "histogram_" + variabile }))
+    .finally(() => { Plotly.purge(tmp); tmp.remove(); });
+});
+
+// Avvio
+aggiornaSelettore();
+disegna();
+</script>
+</body>
+</html>
