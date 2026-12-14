@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rappresentazione grafica di variabili categoriali</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333;
+         margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 4px 0 10px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 25%; min-width: 250px; background: #f5f5f5; border: 1px solid #e3e3e3;
+             border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { flex: none; width: 100%; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 5px; }
+  .radio label, .chk label { display: block; font-weight: 400; margin: 3px 0; cursor: pointer; }
+  select, textarea, input[type=text] { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc;
+                                       border-radius: 4px; background: #fff; font-family: inherit; }
+  select:focus, textarea:focus, input[type=text]:focus { border-color: #66afe9; outline: 0;
+                                                         box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=file] { font-size: 13px; width: 100%; }
+  .duecol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .help { color: #737373; font-size: 13px; margin-top: 4px; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  button { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button:hover { background: #e6e6e6; }
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7;
+                 padding: 10px 15px; border-radius: 4px 4px 0 0; margin-bottom: -1px; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border-color: #ddd; border-bottom-color: #fff; }
+  .tab { display: none; padding-top: 18px; }
+  .tab.active { display: block; }
+  .plot { width: 100%; }
+  .affiancati { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .affiancati { grid-template-columns: 1fr; } }
+  .err { color: #999; padding: 8px 0; }
+  .alert { padding: 12px 15px; border-radius: 4px; margin-bottom: 12px; background: #fcf8e3;
+           border: 1px solid #faebcc; color: #8a6d3b; }
+  table { border-collapse: collapse; font-size: 14px; margin-bottom: 14px; }
+  th, td { padding: 6px 10px; text-align: left; border-top: 1px solid #ddd; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  .tabwrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h2>Rappresentazione grafica di variabili categoriali</h2>
+
+<div class="layout">
+  <!-- ======================= SIDEBAR ======================= -->
+  <div class="sidebar" id="sidebar">
+    <h4>Dati</h4>
+    <div class="fg radio">
+      <label><input type="radio" name="fonte" value="esempio" checked> Dataset di esempio</label>
+      <label><input type="radio" name="fonte" value="freq"> Distribuzione di frequenze</label>
+      <label><input type="radio" name="fonte" value="grezzi"> Distribuzione unitaria</label>
+      <label><input type="radio" name="fonte" value="csv"> File CSV</label>
+    </div>
+
+    <div class="fg" data-fonte="esempio">
+      <label class="lab" for="dataset">Dataset</label>
+      <select id="dataset">
+        <option value="mtcars">Esempio 1 (mtcars)</option>
+        <option value="diamonds">Esempio 2 (diamonds)</option>
+        <option value="mushroom">Esempio 3 (mushroom)</option>
+      </select>
+    </div>
+    <div class="fg" data-fonte="esempio">
+      <label class="lab" for="variabile">Variabile categoriale</label>
+      <select id="variabile"></select>
+    </div>
+
+    <div data-fonte="freq">
+      <div class="fg">
+        <label class="lab" for="man_cat">Modalità (separate da virgola o a capo)</label>
+        <textarea id="man_cat" rows="3">Calcio, Basket, Pallavolo, Tennis, Nuoto</textarea>
+      </div>
+      <div class="fg">
+        <label class="lab" for="man_freq">Frequenze (nello stesso ordine)</label>
+        <input type="text" id="man_freq" value="34, 12, 20, 8, 15">
+        <div class="help">Per i decimali usare il punto (es. 2.5).</div>
+      </div>
+    </div>
+
+    <div class="fg" data-fonte="grezzi">
+      <label class="lab" for="man_raw">Osservazioni (separate da virgola o a capo)</label>
+      <textarea id="man_raw" rows="5">rosso, blu, verde, blu, rosso, rosso, giallo, blu, rosso, verde, blu, rosso</textarea>
+    </div>
+
+    <div data-fonte="csv">
+      <div class="fg">
+        <label class="lab" for="file">File CSV</label>
+        <input type="file" id="file" accept=".csv,.txt">
+      </div>
+      <div class="duecol fg">
+        <div><label class="lab" for="sep">Separatore</label>
+          <select id="sep"><option value=";">Punto e virgola</option><option value=",">Virgola</option><option value="&#9;">Tabulazione</option></select></div>
+        <div><label class="lab" for="dec">Decimali</label>
+          <select id="dec"><option value=",">Virgola</option><option value=".">Punto</option></select></div>
+      </div>
+      <div class="fg chk"><label><input type="checkbox" id="header" checked> Prima riga con i nomi delle variabili</label></div>
+      <div class="fg">
+        <label class="lab" for="colonna">Variabile</label>
+        <select id="colonna"></select>
+      </div>
+      <div class="fg chk"><label><input type="checkbox" id="con_na"> Includi i valori mancanti come modalità</label></div>
+    </div>
+
+    <hr>
+    <h4>Grafico</h4>
+    <div class="fg radio">
+      <label class="lab">Ordinamento delle modalità</label>
+      <label><input type="radio" name="ordine" value="originale" checked> Ordine originale</label>
+      <label><input type="radio" name="ordine" value="decr"> Frequenze decrescenti</label>
+      <label><input type="radio" name="ordine" value="cresc"> Frequenze crescenti</label>
+      <label><input type="radio" name="ordine" value="alfa"> Ordine alfabetico</label>
+    </div>
+    <div class="fg">
+      <label class="lab" for="tipo">Frequenze rappresentate</label>
+      <select id="tipo"><option value="ass">Assolute</option><option value="rel">Relative</option><option value="perc">Percentuali</option></select>
+    </div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="orizz"> Barre orizzontali</label>
+    </div>
+    <div class="fg">
+      <label class="lab" for="etich_torta">Etichette della torta</label>
+      <select id="etich_torta">
+        <option value="nome_perc">Modalità e percentuale</option>
+        <option value="nome_freq">Modalità e frequenza</option>
+        <option value="nome">Solo modalità</option>
+        <option value="perc">Solo percentuale (con legenda)</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label class="lab" for="palette">Colori</label>
+      <select id="palette">
+        <option value="unico">Colore unico (solo barre)</option>
+        <option value="qual">Palette qualitativa</option>
+        <option value="seq">Scala sequenziale</option>
+        <option value="grigi">Scala di grigi</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label class="lab" for="titolo">Titolo del grafico (vuoto = nome della variabile)</label>
+      <input type="text" id="titolo" value="">
+    </div>
+  </div>
+
+  <!-- ======================= MAIN ======================= -->
+  <div class="main">
+    <div id="avviso"></div>
+    <div class="tabs" id="tabs">
+      <button class="active" data-tab="t_barre">Diagramma a barre</button>
+      <button data-tab="t_torta">Diagramma a torta</button>
+      <button data-tab="t_entrambi">Barre e torta</button>
+      <button data-tab="t_tabella">Tabella di frequenze</button>
+    </div>
+
+    <div class="tab active" id="t_barre">
+      <div id="barre" class="plot" style="height:480px"></div>
+      <button id="scarica_barre">&#x2B73; Scarica PNG</button>
+    </div>
+    <div class="tab" id="t_torta">
+      <div id="torta" class="plot" style="height:480px"></div>
+      <button id="scarica_torta">&#x2B73; Scarica PNG</button>
+    </div>
+    <div class="tab" id="t_entrambi">
+      <div class="affiancati">
+        <div id="barre2" class="plot" style="height:440px"></div>
+        <div id="torta2" class="plot" style="height:440px"></div>
+      </div>
+    </div>
+    <div class="tab" id="t_tabella">
+      <div class="fg chk"><label><input type="checkbox" id="cumulate">
+        Mostra le frequenze cumulate (sensate solo per variabili ordinali, in ordine originale)</label></div>
+      <div class="tabwrap" id="tabella"></div>
+      <div id="sintesi"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  RAPPRESENTAZIONE GRAFICA DI VARIABILI CATEGORIALI — versione HTML
+//  Una tabella di frequenze è un array di coppie {nome, f}
+// =====================================================================
+const $ = id => document.getElementById(id);
+const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const tab = (nomi, f) => nomi.map((nome, i) => ({ nome, f: f[i] }));
+const somma = t => t.reduce((s, d) => s + d.f, 0);
+
+// ---- dati di esempio -------------------------------------------------------
+// mtcars (R base) e diamonds (ggplot2): tabelle di frequenze delle variabili
+// categoriali, nell'ordine dei livelli dei fattori di R.
+// mushroom: letto da mushroom.csv nella stessa cartella della pagina.
+const esempiFissi = {
+  mtcars: {
+    cyl:  tab(["4 cilindri", "6 cilindri", "8 cilindri"], [11, 7, 14]),
+    vs:   tab(["A V", "In linea"], [18, 14]),
+    am:   tab(["Automatico", "Manuale"], [19, 13]),
+    gear: tab(["3 marce", "4 marce", "5 marce"], [15, 12, 5])
+  },
+  diamonds: {
+    cut:     tab(["Fair", "Good", "Very Good", "Premium", "Ideal"], [1610, 4906, 12082, 13791, 21551]),
+    color:   tab(["D", "E", "F", "G", "H", "I", "J"], [6775, 9797, 9542, 11292, 8304, 5422, 2808]),
+    clarity: tab(["I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"], [741, 9194, 13065, 12258, 8171, 5066, 3655, 1790])
+  }
+};
+// Variabile proposta all'apertura di ciascun dataset
+const varIniziale = { mtcars: "cyl", diamonds: "cut", mushroom: "cap.color" };
+let mushroom = null;          // { tabelle } | { errore } | null (in caricamento)
+
+function datiEsempio(ds) {
+  if (ds !== "mushroom") return esempiFissi[ds];
+  if (mushroom === null) return null;
+  need(!mushroom.errore, mushroom.errore || "");
+  return mushroom.tabelle;
+}
+
+// ---- funzioni ----------------------------------------------------------
+const valori = (f, tipo) => { const n = f.reduce((a, b) => a + b, 0);
+  return tipo === "ass" ? f : tipo === "rel" ? f.map(v => v / n) : f.map(v => 100 * v / n); };
+const nomeAsse = tipo => ({ ass: "Frequenza assoluta", rel: "Frequenza relativa", perc: "Percentuale (%)" })[tipo];
+
+function numIt(v, d, migliaia = true) {
+  const s = Math.abs(v).toFixed(d);
+  let [i, fr] = s.split(".");
+  if (migliaia) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return (v < 0 && Number(s) !== 0 ? "-" : "") + i + (fr ? "," + fr : "");
+}
+// Formattazione all'italiana (vettoriale come in R)
+function formatta(v, tipo) {
+  if (tipo === "ass") {
+    const interi = v.every(x => Math.abs(x - Math.round(x)) < 1e-9);
+    return v.map(x => interi ? numIt(Math.round(x), 0) : numIt(x, 2));
+  }
+  if (tipo === "rel") return v.map(x => numIt(x, 3, false));
+  return v.map(x => numIt(x, 1, false) + "%");
+}
+
+// ---- colori: equivalenti di hcl.colors() e gray.colors() di R ----------
+function hcl2hex(h, c, l) {
+  const WX = 95.047, WY = 100, WZ = 108.883;
+  const hr = h * Math.PI / 180, U = c * Math.cos(hr), V = c * Math.sin(hr);
+  if (l <= 0 && U === 0 && V === 0) return "#000000";
+  const Y = WY * (l > 7.999592 ? Math.pow((l + 16) / 116, 3) : l / 903.3);
+  const t = WX + 15 * WY + 3 * WZ, un = 4 * WX / t, vn = 9 * WY / t;
+  const Q = U / (13 * l) + un, R = V / (13 * l) + vn;
+  const X = 9 * Y * Q / (4 * R), Z = -X / 3 - 5 * Y + 3 * Y / R;
+  const gt = u => (u > 0.00304 ? 1.055 * Math.pow(u, 1 / 2.4) - 0.055 : 12.92 * u);
+  const rgb = [
+    gt(( 3.240479 * X - 1.537150 * Y - 0.498535 * Z) / WY),
+    gt((-0.969256 * X + 1.875992 * Y + 0.041556 * Z) / WY),
+    gt(( 0.055648 * X - 0.204043 * Y + 1.057311 * Z) / WY)];
+  return "#" + rgb.map(u => Math.round(255 * Math.min(1, Math.max(0, u))).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function hclSet2(n) {                    // hcl.colors(n, "Set 2"): qualitativa, C = 60, L = 70
+  return Array.from({ length: n }, (_, i) => hcl2hex(n === 1 ? 0 : 360 * (n - 1) / n * i / (n - 1), 60, 70));
+}
+function hclBlues3(n) {                  // hcl.colors(n, "Blues 3"): sequenziale, dal blu scuro al chiaro
+  const h1 = 260, h2 = 220, c1 = 45, c2 = 5, cmax = 70, l1 = 30, l2 = 98, p1 = 1.5, p2 = 1.3;
+  return Array.from({ length: n }, (_, k) => {
+    const i = n === 1 ? 1 : 1 - k / (n - 1);
+    const j = 1 / (1 + Math.abs(cmax - c1) / Math.abs(cmax - c2));
+    const ip = Math.pow(i, p1);
+    const c = ip <= j ? c2 + (cmax - c2) * ip / j : cmax - (cmax - c1) * (ip - j) / (1 - j);
+    return hcl2hex(h2 - (h2 - h1) * i, c, l2 - (l2 - l1) * Math.pow(i, p2));
+  });
+}
+function grayColors(n, start = 0.25, end = 0.9, gamma = 2.2) {
+  return Array.from({ length: n }, (_, k) => {
+    const s = Math.pow(start, gamma), e = Math.pow(end, gamma);
+    const g = Math.pow(n === 1 ? s : s + (e - s) * k / (n - 1), 1 / gamma);
+    const h = Math.round(255 * g).toString(16).padStart(2, "0").toUpperCase();
+    return "#" + h + h + h;
+  });
+}
+// Con la palette qualitativa ogni modalità mantiene il proprio colore anche
+// quando si cambia l'ordinamento; le scale sequenziale e di grigi seguono la posizione.
+function colori(f, fOrig, palette, torta = false) {
+  const k = f.length;
+  if (palette === "unico" && !torta) return Array(k).fill("#4682B4");     // steelblue
+  if (palette === "unico" || palette === "qual") {
+    const cc = hclSet2(fOrig.length), mappa = {};
+    fOrig.forEach((d, i) => { mappa[d.nome] = cc[i]; });
+    return f.map(d => mappa[d.nome]);
+  }
+  if (palette === "seq") return hclBlues3(k);
+  return grayColors(k);
+}
+
+const dividi = (testo, re) => testo.split(re).map(s => s.trim()).filter(s => s !== "");
+
+// ---- grafici (Plotly) ----------------------------------------------------
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 13, color: "#222" };
+const asse = { showgrid: false, zeroline: false, showline: true, linecolor: "#444", ticks: "outside", automargin: true };
+
+function figuraBarre(f, fOrig, s) {
+  const v = valori(f.map(d => d.f), s.tipo), nm = f.map(d => d.nome);
+  const cols = colori(f, fOrig, s.palette), lab = formatta(v, s.tipo);
+  const max = Math.max(...v, 0) || 1;
+  const traccia = { type: "bar", marker: { color: cols, line: { color: "white", width: 1 } },
+                    customdata: lab, hovertemplate: "%{customdata}<extra></extra>" };
+  const layout = { title: { text: esc(s.titolo), font: { size: 16 } }, font, showlegend: false,
+                   plot_bgcolor: "white", paper_bgcolor: "white", bargap: 0.2,
+                   separators: ",.", margin: { l: 60, r: 30, t: 55, b: 50 } };
+  if (s.orizz) {          // la prima modalità in alto
+    Object.assign(traccia, { orientation: "h", x: v, y: nm.map(String),
+                             hovertemplate: "%{y}: %{customdata}<extra></extra>" });
+    layout.yaxis = { ...asse, type: "category", autorange: "reversed", showline: false, ticks: "" };
+    layout.xaxis = { ...asse, range: [0, max * 1.05], title: { text: nomeAsse(s.tipo) } };
+  } else {
+    const ruota = nm.length > 8 || Math.max(...nm.map(n => n.length)) > 10;
+    Object.assign(traccia, { x: nm.map(String), y: v, hovertemplate: "%{x}: %{customdata}<extra></extra>" });
+    layout.xaxis = { ...asse, type: "category", showline: false, ticks: "", tickangle: ruota ? -90 : 0 };
+    layout.yaxis = { ...asse, range: [0, max * 1.05], title: { text: nomeAsse(s.tipo) } };
+  }
+  return { data: [traccia], layout };
+}
+
+function figuraTorta(fIn, fOrig, s) {
+  const f = fIn.filter(d => d.f > 0);
+  const cols = colori(f, fOrig, s.palette, true);
+  const fv = f.map(d => d.f), n = fv.reduce((a, b) => a + b, 0);
+  const pf = formatta(fv.map(x => 100 * x / n), "perc");
+  const fa = formatta(fv, "ass");
+  const labs = f.map((d, i) => ({ nome_perc: `${d.nome} (${pf[i]})`, nome_freq: `${d.nome} (${fa[i]})`,
+                                   nome: d.nome, perc: pf[i] })[s.etich_torta]);
+  const legenda = s.etich_torta === "perc";
+  return {
+    data: [{ type: "pie", labels: f.map(d => String(d.nome)), values: fv, text: labs.map(esc), textinfo: "text",
+             textposition: "outside", sort: false, direction: "clockwise", rotation: 0,
+             marker: { colors: cols, line: { color: "white", width: 1.5 } }, automargin: true,
+             hovertemplate: "%{label}: " + "%{customdata[0]} (%{customdata[1]})<extra></extra>",
+             customdata: f.map((d, i) => [fa[i], pf[i]]) }],
+    layout: { title: { text: esc(s.titolo), font: { size: 16 } }, font, showlegend: legenda,
+              legend: { x: 1, xanchor: "right", y: 1 }, paper_bgcolor: "white",
+              margin: { l: 30, r: 30, t: 60, b: 30 } }
+  };
+}
+
+// ---- lettura CSV (come read.csv con sep, dec, header, na.strings) --------
+let datiCsv = null, testoCsv = null;
+
+function parseDelim(testo, sep) {
+  const righe = []; let riga = [], campo = "", virg = false;
+  testo = testo.replace(/^﻿/, "");
+  for (let i = 0; i < testo.length; i++) {
+    const ch = testo[i];
+    if (virg) {
+      if (ch === '"') { if (testo[i + 1] === '"') { campo += '"'; i++; } else virg = false; }
+      else campo += ch;
+    } else if (ch === '"') virg = true;
+    else if (ch === sep) { riga.push(campo); campo = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && testo[i + 1] === "\n") i++;
+      riga.push(campo); campo = "";
+      if (riga.some(c => c !== "")) righe.push(riga);
+      riga = [];
+    } else campo += ch;
+  }
+  riga.push(campo);
+  if (riga.some(c => c !== "")) righe.push(riga);
+  return righe;
+}
+
+function leggiCSV() {
+  if (testoCsv === null) { datiCsv = null; return; }
+  const sep = $("sep").value, dec = $("dec").value, header = $("header").checked;
+  const righe = parseDelim(testoCsv, sep);
+  if (righe.length === 0) { datiCsv = { errore: "Impossibile leggere il file: controllare il separatore." }; return; }
+  const ncol = Math.max(...righe.map(r => r.length));
+  let nomi, corpo;
+  if (header) {
+    nomi = righe[0].map(s => s.trim()); corpo = righe.slice(1);
+    if (nomi.length === ncol - 1) { corpo = corpo.map(r => r.slice(1)); }   // prima colonna = nomi di riga
+  } else { nomi = Array.from({ length: ncol }, (_, j) => "V" + (j + 1)); corpo = righe; }
+  const df = { nomi: [], col: {} };
+  nomi.forEach((nome, j) => {
+    let chiave = nome === "" ? "V" + (j + 1) : nome, k = 0;
+    while (chiave in df.col) chiave = nome + "." + (++k);
+    const grezzi = corpo.map(r => (r[j] === undefined ? "" : r[j]));
+    const na = v => v.trim() === "" || v.trim() === "NA";
+    const conv = v => { let t = v.trim(); if (dec === ",") t = t.replace(",", "."); return t; };
+    const isNum = v => /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(conv(v));
+    const numerica = grezzi.some(v => !na(v)) && grezzi.every(v => na(v) || isNum(v));
+    df.nomi.push(chiave);
+    df.col[chiave] = { numerica, x: grezzi.map(v => (na(v) ? null : numerica ? Number(conv(v)) : v)) };
+  });
+  datiCsv = df;
+}
+
+function aggiornaColonne() {
+  const sel = $("colonna"), prec = sel.value;
+  sel.innerHTML = "";
+  if (!datiCsv || datiCsv.errore) return;
+  datiCsv.nomi.forEach(n => { const o = document.createElement("option"); o.textContent = n; sel.appendChild(o); });
+  if (datiCsv.nomi.includes(prec)) sel.value = prec;
+}
+
+// ---- tabella di frequenze nell'ordine originale ---------------------------
+class Errore extends Error {}
+const need = (cond, msg) => { if (!cond) throw new Errore(msg); };
+const collatore = new Intl.Collator("it", { numeric: false, sensitivity: "base" });
+
+function freqOrig() {
+  let f;
+  switch (radio("fonte")) {
+    case "esempio": {
+      const df = datiEsempio($("dataset").value);
+      if (!df || !(($("variabile").value) in df)) return null;      // req(...)
+      f = df[$("variabile").value]; break;
+    }
+    case "freq": {
+      const cat = dividi($("man_cat").value, /[,;\n]/);
+      const frTxt = dividi($("man_freq").value, /[,;\s]+/);
+      const fr = frTxt.map(v => (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(v) ? Number(v) : NaN));
+      need(cat.length > 0, "Inserire almeno una modalità.");
+      need(cat.length === fr.length, "Il numero di modalità e di frequenze deve coincidere.");
+      need(fr.every(v => !isNaN(v) && v >= 0), "Le frequenze devono essere numeri non negativi.");
+      need(new Set(cat).size === cat.length, "Le modalità non devono ripetersi.");
+      f = tab(cat, fr); break;
+    }
+    case "grezzi": {
+      const x = dividi($("man_raw").value, /[,;\n]/);
+      need(x.length > 0, "Inserire almeno un'osservazione.");
+      const m = new Map(); x.forEach(v => m.set(v, (m.get(v) || 0) + 1));   // ordine di comparsa
+      f = [...m].map(([nome, n]) => ({ nome, f: n })); break;
+    }
+    case "csv": {
+      if (!datiCsv) return null;                       // req(input$file)
+      need(!datiCsv.errore, datiCsv.errore || "");
+      const c = datiCsv.col[$("colonna").value];
+      if (!c) return null;
+      need(datiCsv.nomi.length > 0, "Impossibile leggere il file: controllare il separatore.");
+      const m = new Map(); let nNA = 0;
+      c.x.forEach(v => { if (v === null) nNA++; else m.set(v, (m.get(v) || 0) + 1); });
+      const chiavi = [...m.keys()].sort(c.numerica ? (a, b) => a - b : (a, b) => collatore.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0));
+      f = chiavi.map(k => ({ nome: String(k), f: m.get(k) }));
+      if ($("con_na").checked && nNA > 0) f.push({ nome: "(mancante)", f: nNA });
+      break;
+    }
+  }
+  need(somma(f) > 0, "La somma delle frequenze deve essere positiva.");
+  return f;
+}
+
+function nMancanti() {
+  if (radio("fonte") !== "csv" || !datiCsv || datiCsv.errore) return 0;
+  const c = datiCsv.col[$("colonna").value];
+  return c ? c.x.filter(v => v === null).length : 0;
+}
+
+function nomeVar() {
+  const fo = radio("fonte");
+  return fo === "esempio" ? $("dataset").value + ": " + $("variabile").value : fo === "csv" ? $("colonna").value : "";
+}
+
+function ordinate(f) {
+  const idx = f.map((d, i) => ({ ...d, i }));
+  switch (radio("ordine")) {
+    case "decr":  return idx.sort((a, b) => b.f - a.f || a.i - b.i);
+    case "cresc": return idx.sort((a, b) => a.f - b.f || a.i - b.i);
+    case "alfa":  return idx.sort((a, b) => collatore.compare(a.nome, b.nome));
+    default:      return idx;
+  }
+}
+
+function impost() {
+  const t = $("titolo").value.trim();
+  return { tipo: $("tipo").value, orizz: $("orizz").checked,
+           palette: $("palette").value, etich_torta: $("etich_torta").value,
+           titolo: t ? $("titolo").value : nomeVar() };
+}
+
+// ---- rendering --------------------------------------------------------------
+let stato = null;     // { fo, f, s } oppure { errore } oppure null
+
+function calcola() {
+  try {
+    const fo = freqOrig();
+    stato = fo ? { fo, f: ordinate(fo), s: impost() } : null;
+  } catch (e) {
+    if (!(e instanceof Errore)) throw e;
+    stato = { errore: e.message };
+  }
+}
+
+function grafico(id, tipo) {
+  const el = $(id);
+  if (!stato || stato.errore) {
+    Plotly.purge(el);
+    el.innerHTML = stato ? `<div class="err">${esc(stato.errore)}</div>` : "";
+    return;
+  }
+  if (el.querySelector(".err")) el.innerHTML = "";
+  const fig = tipo === "barre" ? figuraBarre(stato.f, stato.fo, stato.s) : figuraTorta(stato.f, stato.fo, stato.s);
+  Plotly.react(el, fig.data, fig.layout, cfg);
+}
+
+function renderTabella() {
+  if (!stato || stato.errore) {
+    $("tabella").innerHTML = stato ? `<div class="err">${esc(stato.errore)}</div>` : "";
+    $("sintesi").innerHTML = ""; return;
+  }
+  const f = stato.f, fv = f.map(d => d.f), n = fv.reduce((a, b) => a + b, 0);
+  const cols = ["Modalità", "Frequenza assoluta", "Frequenza relativa", "Percentuale"];
+  const colonne = [f.map(d => d.nome), formatta(fv, "ass"), formatta(fv.map(v => v / n), "rel"),
+                   formatta(fv.map(v => 100 * v / n), "perc")];
+  if ($("cumulate").checked) {
+    let c = 0; const cum = fv.map(v => (c += v));
+    cols.push("Frequenza assoluta cumulata", "Frequenza relativa cumulata");
+    colonne.push(formatta(cum, "ass"), formatta(cum.map(v => v / n), "rel"));
+  }
+  const righe = f.map((_, i) => colonne.map(col => col[i]));
+  const tot = cols.map(() => "");
+  tot[0] = "Totale"; tot[1] = formatta([n], "ass")[0]; tot[2] = formatta([1], "rel")[0]; tot[3] = formatta([100], "perc")[0];
+  righe.push(tot);
+  $("tabella").innerHTML = `<table><thead><tr>${cols.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+    righe.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+
+  const fo = stato.fo, mx = Math.max(...fo.map(d => d.f));
+  const moda = fo.filter(d => d.f === mx).map(d => d.nome);
+  const nm = nMancanti();
+  $("sintesi").innerHTML = `<p><b>Numero di modalità:</b> ${fo.length}<br>` +
+    `<b>Numero di osservazioni:</b> ${formatta([somma(fo)], "ass")[0]}<br>` +
+    `<b>Moda:</b> ${esc(moda.join(", "))}` +
+    (nm > 0 && !$("con_na").checked ? `<br><b>Valori mancanti esclusi:</b> ${nm}` : "") + "</p>";
+}
+
+function aggiorna() {
+  document.querySelectorAll("[data-fonte]").forEach(el => { el.style.display = el.dataset.fonte === radio("fonte") ? "" : "none"; });
+  calcola();
+  const k = stato && stato.fo ? stato.fo.length : 0;
+  $("avviso").innerHTML = k > 25 ? `<div class="alert">La variabile ha ${k} modalità: con così tante categorie ` +
+    `i grafici diventano poco leggibili (soprattutto la torta).</div>` : "";
+  const attiva = document.querySelector(".tab.active").id;      // si disegna solo la scheda visibile
+  if (attiva === "t_barre") grafico("barre", "barre");
+  if (attiva === "t_torta") grafico("torta", "torta");
+  if (attiva === "t_entrambi") { grafico("barre2", "barre"); grafico("torta2", "torta"); }
+  if (attiva === "t_tabella") renderTabella();
+}
+
+// ---- eventi -------------------------------------------------------------------
+$("sidebar").addEventListener("input", e => {
+  if (["file", "sep", "dec", "header"].includes(e.target.id)) return;
+  aggiorna();
+});
+$("sidebar").addEventListener("change", e => {
+  if (["sep", "dec", "header"].includes(e.target.id)) { leggiCSV(); aggiornaColonne(); }
+  if (e.target.id === "dataset") aggiornaVariabili(true);
+  if (e.target.type === "radio" || e.target.tagName === "SELECT" || e.target.type === "checkbox") aggiorna();
+});
+$("cumulate").addEventListener("change", aggiorna);
+
+$("file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.arrayBuffer().then(buf => {
+    let t = new TextDecoder("utf-8").decode(buf);
+    if (t.includes("�")) t = new TextDecoder("windows-1252").decode(buf);   // file salvati da Excel
+    testoCsv = t; leggiCSV(); aggiornaColonne(); aggiorna();
+  });
+});
+
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === b.dataset.tab));
+  aggiorna();
+}));
+
+function scarica(tipo, w, h, nomeFile) {
+  if (!stato || stato.errore) return;
+  const fig = tipo === "barre" ? figuraBarre(stato.f, stato.fo, stato.s) : figuraTorta(stato.f, stato.fo, stato.s);
+  const tmp = document.createElement("div");
+  tmp.style.cssText = `position:absolute;left:-10000px;width:${w}px;height:${h}px`;
+  document.body.appendChild(tmp);
+  Plotly.newPlot(tmp, fig.data, fig.layout, { staticPlot: true })
+    .then(() => Plotly.downloadImage(tmp, { format: "png", width: w, height: h, scale: 2, filename: nomeFile }))
+    .finally(() => { Plotly.purge(tmp); tmp.remove(); });
+}
+$("scarica_barre").addEventListener("click", () => scarica("barre", 900, 600, "diagramma_a_barre"));   // 1800 × 1200 px
+$("scarica_torta").addEventListener("click", () => scarica("torta", 800, 700, "diagramma_a_torta"));   // 1600 × 1400 px
+
+// ---- dataset di esempio: selettore della variabile e mushroom.csv ------------
+function aggiornaVariabili(iniziale) {
+  const sel = $("variabile"), prec = sel.value, ds = $("dataset").value;
+  let nomi = [];
+  try { const df = datiEsempio(ds); nomi = df ? Object.keys(df) : []; } catch (e) { if (!(e instanceof Errore)) throw e; }
+  sel.innerHTML = "";
+  nomi.forEach(n => { const o = document.createElement("option"); o.textContent = n; sel.appendChild(o); });
+  if (iniziale && nomi.includes(varIniziale[ds])) sel.value = varIniziale[ds];
+  else if (nomi.includes(prec)) sel.value = prec;
+}
+
+function makeNames(nomi) {                       // come make.names(unique = TRUE) di read.csv
+  const visti = {};
+  return nomi.map(n => {
+    let s = String(n).trim().replace(/[^A-Za-z0-9._À-ɏ]/g, ".");
+    if (s === "" || /^([0-9_]|\.[0-9])/.test(s)) s = "X" + s;
+    let base = s, k = 0;
+    while (visti[s]) s = base + "." + (++k);
+    visti[s] = true; return s;
+  });
+}
+
+// read.csv("mushroom.csv", stringsAsFactors = TRUE), senza la colonna "X";
+// si tengono le colonne fattore con le frequenze dei livelli (ordine alfabetico)
+function leggiMushroom(testo) {
+  const righe = parseDelim(testo, ",");
+  if (righe.length === 0) throw new Error("vuoto");
+  let intest = righe[0], corpo = righe.slice(1);
+  const ncol = Math.max(...righe.map(r => r.length));
+  if (intest.length === ncol - 1) corpo = corpo.map(r => r.slice(1));      // nomi di riga
+  const nomi = makeNames(intest), tabelle = {};
+  const num = v => /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(v.trim());
+  const logi = v => /^(TRUE|FALSE|T|F|true|false|True|False)$/.test(v.trim());
+  nomi.forEach((nome, j) => {
+    if (nome === "X") return;                       // colonna con i numeri di riga
+    const x = corpo.map(r => (r[j] === undefined ? "NA" : r[j])).filter(v => v !== "NA");
+    if (x.length === 0 || x.every(num) || x.every(logi)) return;          // non fattore
+    const m = new Map(); x.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+    const livelli = [...m.keys()].sort((a, b) => collatore.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0));
+    tabelle[nome] = livelli.map(l => ({ nome: l, f: m.get(l) }));
+  });
+  return tabelle;
+}
+
+fetch("mushroom.csv")
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => { mushroom = { tabelle: leggiMushroom(t) }; })
+  .catch(() => { mushroom = { errore: "File mushroom.csv non trovato nella cartella dell'app." }; })
+  .finally(() => { if ($("dataset").value === "mushroom") { aggiornaVariabili(true); aggiorna(); } });
+
+aggiornaVariabili(true);
+aggiorna();
+</script>
+</body>
+</html>
