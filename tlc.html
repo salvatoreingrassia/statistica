@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teorema del Limite Centrale: Popolazioni Binomiale e Uniforme</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333;
+         margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7;
+                 padding: 10px 15px; border-radius: 4px 4px 0 0; margin-bottom: -1px; font-size: 14px; cursor: pointer; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border: 1px solid #ddd; border-bottom-color: #fff; }
+  .tab { display: none; padding-top: 20px; }
+  .tab.active { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 25%; min-width: 240px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .tab.active { flex-direction: column; } .sidebar { width: 100%; flex: none; } }
+  .sidebar p { margin: 0 0 10px; }
+  .fg { margin-bottom: 12px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label { display: block; margin: 3px 0; cursor: pointer; }
+  input[type=number], input[type=text] { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; }
+  input[type=number]:focus, input[type=text]:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row > div { flex: 1; }
+  .play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 14px; color: #555; }
+  .play:hover { background: #e6e6e6; }
+  button.btn { width: 100%; padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  .duo { display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
+  @media (max-width: 1000px) { .duo { grid-template-columns: 1fr; } }
+  .plot { width: 100%; }
+  .err { color: #999; padding: 8px 0; }
+  table { border-collapse: collapse; font-size: 14px; margin: 14px 0; }
+  th, td { padding: 6px 10px; border-top: 1px solid #ddd; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  .tabwrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h2>Teorema del Limite Centrale: Popolazioni Binomiale e Uniform</h2>
+
+<div class="tabs" id="tabs">
+  <button class="active" data-tab="b1">1. Distribuzione Binomiale</button>
+  <button data-tab="b2">2. Distribizione Binomiale – differenti p</button>
+  <button data-tab="u">3. Distribuzione Uniforme</button>
+</div>
+
+<!-- ===================== 1. Popolazione binomiale ===================== -->
+<div class="tab active" id="tab_b1">
+  <div class="sidebar" data-id="b1">
+    <p>Populazione \(B(m, p)\): \(\mu = mp\), \(\sigma^2 = mp(1-p)\).</p>
+    <p>Per il Teorema di De Moivre-Laplace / Teorema del Limite Centrale: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
+    <div class="fg"><label class="lab" for="b1_m">Numero di estrazioni m (m = 1: Bernoulli)</label><input type="number" id="b1_m" value="1" min="1" max="100" step="1"></div>
+    <div class="fg"><label class="lab" for="b1_p">Probabilità di successo p <span class="val" id="b1_p_val">0.1</span></label>
+      <input type="range" id="b1_p" min="0.01" max="0.99" step="0.01" value="0.1"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
+    <div class="size-inputs" data-seed="3000"></div>
+    <div class="fg chk"><label><input type="checkbox" id="b1_std"> Mostra la media standardizzata Z_n</label>
+      <label><input type="checkbox" id="b1_fixed" checked> Assi fissi</label></div>
+    <button class="btn" id="b1_new">Nuova simulazione</button>
+  </div>
+  <div class="main">
+    <div class="size-slider" data-id="b1"></div>
+    <div class="duo">
+      <div id="b1_pop" class="plot" style="height:400px"></div>
+      <div id="b1_plot" class="plot" style="height:400px"></div>
+    </div>
+    <div class="tabwrap" id="b1_tab"></div>
+  </div>
+</div>
+
+<!-- ===================== 2. Binomiale: diversi p ===================== -->
+<div class="tab" id="tab_b2">
+  <div class="sidebar" data-id="b2">
+    <p>Media standardizzata $$Z_n = \frac{\bar X_n - mp}{\sqrt{mp(1-p)/n}} \approx N(0,1)$$</p>
+    <p>Maggiore è la distanza di \(p\) da 0.5, maggiore è l'asimmetria della populazione
+       e maggiore è la dimensione \(n\) necessaria per una buona approssimazione normale.</p>
+    <div class="fg"><label class="lab" for="b2_p">Valori di p (separati da virgola, fino a 9)</label><input type="text" id="b2_p" value="0.01, 0.05, 0.1, 0.25, 0.5, 0.9"></div>
+    <div class="fg"><label class="lab" for="b2_m">Numero di estrazioni m (m = 1: Bernoulli)</label><input type="number" id="b2_m" value="1" min="1" max="100" step="1"></div>
+    <div class="size-inputs" data-seed="4000"></div>
+    <div class="fg chk"><label><input type="checkbox" id="b2_fixed" checked> Assi fissi</label></div>
+    <button class="btn" id="b2_new">Nuova simulazione</button>
+  </div>
+  <div class="main">
+    <div class="size-slider" data-id="b2"></div>
+    <div id="b2_plot" class="plot" style="height:560px"></div>
+    <div class="tabwrap" id="b2_tab"></div>
+  </div>
+</div>
+
+<!-- ===================== 3. Popolazione uniforme ===================== -->
+<div class="tab" id="tab_u">
+  <div class="sidebar" data-id="u">
+    <p>Population \(U(a, b)\): \(\mu = (a+b)/2\), \(\sigma = (b-a)/\sqrt{12}\).</p>
+    <p>By the CLT: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
+    <div class="fg"><label class="lab" for="u_a">Limite inferiore a</label><input type="number" id="u_a" value="0" step="1"></div>
+    <div class="fg"><label class="lab" for="u_b">Limite Superiore b</label><input type="number" id="u_b" value="20" step="1"></div>
+    <div class="fg"><label class="lab" for="u_N">Population draws (left plot)</label><input type="number" id="u_N" value="1000" min="50" step="100"></div>
+    <div class="size-inputs" data-seed="1000"></div>
+    <div class="fg chk"><label><input type="checkbox" id="u_std"> Mostra la media standardizzata Z_n</label>
+      <label><input type="checkbox" id="u_fixed" checked> Assi fissi</label></div>
+    <button class="btn" id="u_new">Nuova simulazione</button>
+  </div>
+  <div class="main">
+    <div class="size-slider" data-id="u"></div>
+    <div class="duo">
+      <div id="u_pop" class="plot" style="height:400px"></div>
+      <div id="u_plot" class="plot" style="height:400px"></div>
+    </div>
+    <div class="tabwrap" id="u_tab"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  TEOREMA DEL LIMITE CENTRALE — popolazioni Binomiale e Uniforme
+//  X_1, ..., X_n iid (mu, sigma^2):  Xbar_n ≈ N(mu, sigma^2/n)
+//  Versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+const IDS = ["b1", "b2", "u"];
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+class Errore extends Error {}       // come validate(need(...)): messaggio al posto del grafico
+class Req extends Error {}          // come req(): output vuoto
+const need = (c, msg) => { if (!c) throw new Errore(msg); };
+const req = c => { if (!c) throw new Req(); };
+
+// ---- generatore casuale con seme (mulberry32) -----------------------------
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---- binomiale esatta: inversione per np < 10, BTRD (Hörmann 1993) altrimenti --
+const LN_SQRT_2PI = 0.5 * Math.log(2 * Math.PI);
+const FC_TAB = (() => { const t = []; let lf = 0;
+  for (let k = 0; k < 10; k++) { if (k > 0) lf += Math.log(k); t.push(lf - ((k + 0.5) * Math.log(k + 1) - (k + 1) + LN_SQRT_2PI)); }
+  return t; })();
+function fc(k) {               // correzione di Stirling: log k! − [(k+½)log(k+1) − (k+1) + ½log 2π]
+  if (k < 10) return FC_TAB[k];
+  const r = 1 / (k + 1), r2 = r * r;
+  return (1 / 12 - (1 / 360 - r2 / 1260) * r2) * r;
+}
+function rbinom1(n, p) {
+  if (n <= 0 || p <= 0) return 0;
+  if (p >= 1) return n;
+  if (p > 0.5) return n - rbinom1(n, 1 - p);
+  if (n * p < 10) {                                  // inversione
+    const q = 1 - p, s = p / q, a = (n + 1) * s;
+    let r = Math.pow(q, n), u = rng(), x = 0;
+    while (u > r) { u -= r; x++; if (x > n) { x = 0; u = rng(); r = Math.pow(q, n); continue; } r *= a / x - s; }
+    return x;
+  }
+  const m = Math.floor((n + 1) * p), r = p / (1 - p), nr = (n + 1) * r, npq = n * p * (1 - p);
+  const sq = Math.sqrt(npq), b = 1.15 + 2.53 * sq, a = -0.0873 + 0.0248 * b + 0.01 * p, c = n * p + 0.5;
+  const alpha = (2.83 + 5.1 / b) * sq, vr = 0.92 - 4.2 / b, urvr = 0.86 * vr;
+  for (;;) {
+    let V = rng(), U;
+    if (V <= urvr) { U = V / vr - 0.43; return Math.floor((2 * a / (0.5 - Math.abs(U)) + b) * U + c); }
+    if (V >= vr) U = rng() - 0.5;
+    else { U = V / vr - 0.93; U = Math.sign(U) * 0.5 - U; V = rng() * vr; }
+    const us = 0.5 - Math.abs(U), k = Math.floor((2 * a / us + b) * U + c);
+    if (k < 0 || k > n) continue;
+    V = V * alpha / (a / (us * us) + b);
+    const km = Math.abs(k - m);
+    if (km <= 15) {
+      let f = 1;
+      if (m < k) for (let i = m + 1; i <= k; i++) f *= nr / i - r;
+      else if (m > k) for (let i = k + 1; i <= m; i++) V *= nr / i - r;
+      if (V <= f) return k;
+      continue;
+    }
+    V = Math.log(V);
+    const rho = (km / npq) * (((km / 3 + 0.625) * km + 1 / 6) / npq + 0.5), t = -km * km / (2 * npq);
+    if (V < t - rho) return k;
+    if (V > t + rho) continue;
+    const nm = n - m + 1, h = (m + 0.5) * Math.log((m + 1) / (r * nm)) + fc(m) + fc(n - m);
+    const nk = n - k + 1;
+    if (V <= h + (n + 1) * Math.log(nm / nk) + (k + 0.5) * Math.log(nk * r / (k + 1)) - fc(k) - fc(n - k)) return k;
+  }
+}
+
+// ---- funzioni statistiche ------------------------------------------------
+const dnorm = (x, mu = 0, s = 1) => Math.exp(-0.5 * ((x - mu) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const peak = s => dnorm(0) / s;                // altezza massima della densità N(., s^2)
+const mean = x => { let s = 0; for (const v of x) s += v; return s / x.length; };
+const sd = x => { const m = mean(x); let s = 0; for (const v of x) s += (v - m) ** 2; return Math.sqrt(s / (x.length - 1)); };
+function skewness(x) {
+  const m = mean(x); let s2 = 0, s3 = 0;
+  for (const v of x) { const d = v - m; s2 += d * d; s3 += d * d * d; }
+  const s = Math.sqrt(s2 / x.length);
+  return s === 0 ? NaN : (s3 / x.length) / s ** 3;
+}
+function lchoose(n, k) { let s = 0; for (let i = 1; i <= k; i++) s += Math.log((n - k + i) / i); return s; }
+const dbinom = (k, n, p) => Math.exp(lchoose(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+
+// pretty() di R (usato da hist con breaks = "Sturges")
+function pretty(lo, hi, ndiv) {
+  const h = 1.5, h5 = 0.5 + 1.5 * h, eps = 1e-10;
+  let dx = hi - lo, cell, U;
+  if (dx === 0 && hi === 0) { cell = 1; }
+  else {
+    cell = Math.max(Math.abs(lo), Math.abs(hi));
+    U = 1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5));
+    U *= Math.max(1, ndiv) * Number.EPSILON;
+    if (dx < cell * U * 3) { if (cell > 10) cell = 9 + cell / 10; cell *= 1 / 3; }   // i_small (h = 1/3 shrink)
+    else { cell = dx; if (ndiv > 1) cell /= ndiv; }
+  }
+  const base = Math.pow(10, Math.floor(Math.log10(cell)));
+  let unit = base, ns;
+  if ((ns = 2 * base) - cell < h * (cell - unit)) { unit = ns;
+    if ((ns = 5 * base) - cell < h5 * (cell - unit)) { unit = ns;
+      if ((ns = 10 * base) - cell < h * (cell - unit)) unit = ns; } }
+  ns = Math.floor(lo / unit + eps); let nu = Math.ceil(hi / unit - eps);
+  while (ns * unit > lo + eps * unit) ns--;
+  while (nu * unit < hi - eps * unit) nu++;
+  let k = Math.floor(0.5 + nu - ns);
+  if (k < 1) { k = 1 - k; if (ns >= 0) { nu += k / 2; ns -= k / 2 + k % 2; } else { ns -= k / 2; nu += k / 2 + k % 2; } }
+  const out = [];
+  for (let i = ns; i <= nu + 1e-9; i++) out.push(+(i * unit).toPrecision(12));
+  return out;
+}
+const sturges = x => {
+  let lo = Infinity, hi = -Infinity; for (const v of x) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  return pretty(lo, hi, Math.ceil(Math.log2(x.length) + 1));
+};
+
+// hist(..., plot = FALSE): classi chiuse a destra, la prima anche a sinistra
+function hist(x, br) {
+  const counts = new Array(br.length - 1).fill(0), fuzz = 1e-7 * (br[1] - br[0]);
+  for (const v of x) {
+    let lo = 0, hi = br.length - 1;                          // ricerca binaria
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (v > br[m] + fuzz) lo = m; else hi = m; }
+    counts[lo]++;
+  }
+  return { breaks: br, density: counts.map((c, i) => c / (x.length * (br[i + 1] - br[i]))) };
+}
+
+// Classi centrate sul reticolo origin + k*h (dati discreti): ogni classe contiene
+// lo stesso numero di valori possibili, senza buchi o picchi artificiali.
+function latticeBreaks(x, h, origin, maxBins = 40) {
+  let kmin = Infinity, kmax = -Infinity;
+  for (const v of x) { const k = Math.round((v - origin) / h); if (k < kmin) kmin = k; if (k > kmax) kmax = k; }
+  const w = Math.max(1, Math.ceil((kmax - kmin + 1) / maxBins)), out = [];
+  for (let s = kmin; s <= kmax + w; s += w) out.push(origin + (s - 0.5) * h);
+  return out;
+}
+
+// valori simulati delle medie campionarie per ogni dimensione in `sizes`
+function makeMeans(sizes, R, seed, rmean) {
+  setSeed(seed);
+  return { sizes, means: sizes.map(s => rmean(R, s)) };
+}
+function pick(sim, size) {
+  let best = 0;
+  sim.sizes.forEach((s, i) => { if (Math.abs(s - size) < Math.abs(sim.sizes[best] - size)) best = i; });
+  return { n: sim.sizes[best], m: sim.means[best] };
+}
+function parseP(txt) {
+  const v = txt.split(/[,; ]+/).map(s => (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN))
+               .filter(v => !isNaN(v) && v > 0 && v < 1);
+  return [...new Set(v)].slice(0, 9);
+}
+
+// ---- formattazione (come in R: sprintf e renderTable(digits = 4)) ------------
+const f4 = (v, na = "") => (v === null || Number.isNaN(v) ? na : v.toFixed(4));
+const fmtG = v => String(+v.toPrecision(6));            // %g
+const tabella = (intest, righe) =>
+  `<table><thead><tr>${intest.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+  righe.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+
+// ---- grafici (Plotly) ------------------------------------------------------------
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" };
+const cfg = { responsive: true, displaylogo: false };
+const pad = (lo, hi) => { const d = (hi - lo) * 0.04 || 0.5; return [lo - d, hi + d]; };   // xaxs = "r"
+const asse = r => ({ range: r, showgrid: false, zeroline: false, showline: true, linecolor: "#333",
+                     ticks: "outside", mirror: false, automargin: true });
+const titoloX = (xlab, sub) => `${xlab}<br><span style="font-size:11px">${esc(sub)}</span>`;
+
+// istogramma + curva normale + linea verticale al centro (dist_plot); ax = "" oppure "2", "3", ...
+function distPlot(v, breaks, mu, se, fixed, xlimFixed, ymaxFixed, main, sub, xlab, ax = "") {
+  const h = hist(v, breaks), br = h.breaks, maxD = Math.max(...h.density);
+  let xlim, ylim;
+  if (fixed) {         // assi fissi, allargati solo se qualche valore cade fuori (n piccoli)
+    xlim = [Math.min(xlimFixed[0], br[0]), Math.max(xlimFixed[1], br[br.length - 1])];
+    ylim = [0, Math.max(ymaxFixed, maxD)];
+  } else {
+    xlim = [Math.min(br[0], mu - 3.5 * se), Math.max(br[br.length - 1], mu + 3.5 * se)];
+    ylim = [0, Math.max(maxD, peak(se)) * 1.1];
+  }
+  const cx = Array.from({ length: 300 }, (_, i) => mu - 4.5 * se + 9 * se * i / 299);
+  const xa = "x" + ax, ya = "y" + ax;
+  const tracce = [
+    { type: "bar", x: br.slice(0, -1).map((b, i) => (b + br[i + 1]) / 2), y: h.density, width: br.slice(0, -1).map((b, i) => br[i + 1] - b),
+      marker: { color: "red", line: { color: "black", width: 1 } }, xaxis: xa, yaxis: ya, showlegend: false,
+      hovertemplate: "%{x:.4g}<br>densità %{y:.4f}<extra></extra>" },
+    { type: "scatter", mode: "lines", x: cx, y: cx.map(t => dnorm(t, mu, se)), line: { color: "black", width: 2 },
+      xaxis: xa, yaxis: ya, showlegend: false, hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: [mu, mu], y: [0, ylim[1] * 1.04], line: { color: "blue", width: 2 },
+      xaxis: xa, yaxis: ya, showlegend: false, hoverinfo: "skip" }
+  ];
+  return { tracce, xaxis: { ...asse(pad(...xlim)), title: { text: titoloX(xlab, sub), font: { size: 12 } } },
+           yaxis: { ...asse([0, ylim[1] * 1.04]), title: { text: "density" } }, main };
+}
+
+function disegnaSingolo(id, d) {
+  Plotly.react(id, d.tracce, { title: { text: d.main, font: { size: 14 } }, font, bargap: 0,
+    xaxis: d.xaxis, yaxis: d.yaxis, plot_bgcolor: "white", paper_bgcolor: "white",
+    margin: { l: 60, r: 15, t: 45, b: 75 } }, cfg);
+}
+
+function mostraErrore(ids, e) {
+  ids.forEach(id => { const el = $(id); if (el.classList.contains("plot")) Plotly.purge(el);
+    el.innerHTML = e instanceof Errore ? `<div class="err">${esc(e.message)}</div>` : ""; });
+}
+
+// ---- input comuni: dimensioni campionarie e slider animato ----------------------
+document.querySelectorAll(".size-inputs").forEach(div => {
+  const id = div.closest(".sidebar").dataset.id, seed = div.dataset.seed;
+  const campo = (suf, lab, val, extra) => `<div class="fg"><label class="lab" for="${id}_${suf}">${lab}</label>
+    <input type="number" id="${id}_${suf}" value="${val}" ${extra}></div>`;
+  div.innerHTML = campo("min", "Min dimensione campione", 1, 'min="1" step="10"') +
+                  campo("max", "Max dimensione campione", 1000, 'min="2" step="50"') +
+                  campo("step", "Intervallo", 10, 'min="1" step="5"') +
+                  campo("R", "Numero of campioni", 200, 'min="10" step="50"') +
+                  campo("seed", "Seed", seed, "");
+});
+document.querySelectorAll(".size-slider").forEach(div => {
+  const id = div.dataset.id;
+  div.innerHTML = `<div class="fg"><label class="lab" for="${id}_size">Dimensione campione n (premi ▶ per avviare)
+      <span class="val" id="${id}_size_val">1</span></label>
+    <div class="slider-row"><div><input type="range" id="${id}_size" min="1" max="1000" step="10" value="1">
+      <div class="lim"><span id="${id}_size_min">1</span><span id="${id}_size_max">1000</span></div></div>
+      <button class="play" id="${id}_play" title="Avvia/ferma l'animazione">▶</button></div></div>`;
+});
+
+const num = id => { const v = $(id).value.trim(); return v === "" ? NaN : Number(v); };
+
+function sizesOf(id) {
+  const mn = num(id + "_min"), mx = num(id + "_max"), st = num(id + "_step");
+  req(mn >= 1 && mx > mn && st >= 1 && num(id + "_R") >= 2);
+  const out = [];
+  for (let s = mn; s <= mx + 1e-9 * st; s += st) out.push(s);
+  return out;
+}
+function getM(id) {
+  const m = Math.trunc(num(id + "_m"));
+  need(!isNaN(m) && m >= 1 && m <= 100, "m must be an integer between 1 and 100");
+  return m;
+}
+
+// lo slider segue min, max e intervallo (e torna al minimo)
+function aggiornaSlider(id) {
+  const mn = num(id + "_min"), mx = num(id + "_max"), st = num(id + "_step");
+  if (!(mn >= 1 && mx > mn && st >= 1)) return;
+  const s = $(id + "_size");
+  s.min = mn; s.max = mx; s.step = st; s.value = mn;
+  $(id + "_size_min").textContent = mn; $(id + "_size_max").textContent = mx;
+  $(id + "_size_val").textContent = s.value;
+}
+
+// animazione: un passo ogni 300 ms, senza ripetizione
+const timer = {};
+function ferma(id) { clearInterval(timer[id]); timer[id] = null; $(id + "_play").textContent = "▶"; }
+function avvia(id) {
+  const s = $(id + "_size");
+  if (Number(s.value) >= Number(s.max)) { s.value = s.min; $(id + "_size_val").textContent = s.value; render(id); }
+  $(id + "_play").textContent = "❚❚";
+  timer[id] = setInterval(() => {
+    const v = Number(s.value) + Number(s.step);
+    if (v > Number(s.max)) { ferma(id); return; }
+    s.value = v; $(id + "_size_val").textContent = s.value; render(id);
+    if (Number(s.value) + Number(s.step) > Number(s.max)) ferma(id);
+  }, 300);
+}
+
+// cache delle simulazioni: si ricalcolano solo quando cambiano i parametri, non lo slider
+const cache = {};
+function memo(nome, chiave, f) {
+  const k = JSON.stringify(chiave);
+  if (!cache[nome] || cache[nome].k !== k) cache[nome] = { k, v: f() };
+  return cache[nome].v;
+}
+
+// ========================= 1. Popolazione binomiale =========================
+function b1Pars() {
+  const m = getM("b1"), p = Number($("b1_p").value), sigma = Math.sqrt(m * p * (1 - p));
+  return { m, p, mu: m * p, sigma, g1: (1 - 2 * p) / sigma };
+}
+// la somma di n v.c. iid B(m, p) è B(nm, p): si estraggono direttamente le somme
+function b1Sim(q) {
+  const sizes = sizesOf("b1"), R = Math.floor(num("b1_R")), seed = num("b1_seed");
+  return memo("b1", [q.m, q.p, sizes, R, seed], () =>
+    makeMeans(sizes, R, seed, (R, s) => Array.from({ length: R }, () => rbinom1(s * q.m, q.p) / s)));
+}
+
+function renderB1() {
+  let q;
+  try { q = b1Pars(); } catch (e) { mostraErrore(["b1_pop", "b1_plot", "b1_tab"], e); return; }
+
+  // popolazione
+  const k = Array.from({ length: q.m + 1 }, (_, i) => i), pmf = k.map(v => dbinom(v, q.m, q.p));
+  const lwd = Math.max(3, Math.min(20, 300 / (q.m + 1))), ymax = Math.max(...pmf) * 1.1;
+  const sx = [], sy = []; k.forEach((v, i) => { sx.push(v, v, null); sy.push(0, pmf[i], null); });
+  Plotly.react("b1_pop", [
+    { type: "scatter", mode: "lines", x: sx, y: sy, line: { color: "red", width: lwd }, showlegend: false, hoverinfo: "skip" },
+    { type: "scatter", mode: "markers", x: k, y: pmf, marker: { opacity: 0, size: 12 }, showlegend: false,
+      hovertemplate: "x = %{x}<br>P = %{y:.4f}<extra></extra>" },
+    { type: "scatter", mode: "lines", x: [q.mu, q.mu], y: [0, ymax * 1.04], line: { color: "blue", width: 2 }, showlegend: false, hoverinfo: "skip" }
+  ], { title: { text: `Distribuzione Binomiale  B(${q.m}, ${q.p.toFixed(2)})`, font: { size: 14 } }, font,
+       xaxis: { ...asse(pad(0, q.m)), title: { text: titoloX("x", `media = ${q.mu.toFixed(3)}, sd = ${q.sigma.toFixed(3)}, skewness = ${q.g1.toFixed(3)}`), font: { size: 12 } } },
+       yaxis: { ...asse([0, ymax * 1.04]), title: { text: "probabilità" } },
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 75 } }, cfg);
+
+  // distribuzione della media campionaria
+  let s;
+  try { s = pick(b1Sim(q), Number($("b1_size").value)); } catch (e) { mostraErrore(["b1_plot", "b1_tab"], e); return; }
+  const se = q.sigma / Math.sqrt(s.n);
+  const seMin = q.sigma / Math.sqrt(num("b1_min")), seMax = q.sigma / Math.sqrt(num("b1_max"));
+  const fixed = $("b1_fixed").checked;
+  let d;
+  if ($("b1_std").checked) {
+    const z = s.m.map(v => (v - q.mu) / se);
+    d = distPlot(z, latticeBreaks(z, 1 / (s.n * se), -q.mu / se), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
+                 "Media campionaria standardizzata - Popolazione Binomiale", `dimensione campione = ${s.n}`, "z<sub>n</sub>");
+  } else {
+    d = distPlot(s.m, latticeBreaks(s.m, 1 / s.n, 0), q.mu, se, fixed,
+                 [Math.max(0, q.mu - 3.5 * seMin), Math.min(q.m, q.mu + 3.5 * seMin)], 1.12 * peak(seMax),
+                 "Distribuzione media campionaria - Popolazione Binomiale", `dimensione campione = ${s.n}`, "media campionaria");
+  }
+  disegnaSingolo("b1_plot", d);
+
+  $("b1_tab").innerHTML = tabella(["Quantità", "Simulato", "Teorico", "Normale"], [
+    ["Valore atteso delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
+    ["Deviazione standard delle medie campionari", f4(sd(s.m)), f4(q.sigma / Math.sqrt(s.n)), ""],
+    ["Skewness delle medie campionari", f4(skewness(s.m)), f4(q.g1 / Math.sqrt(s.n)), f4(0)],
+    ["Regola pratica: min(np, n(1-p)) ≥ 5", "", f4(Math.min(s.n * q.m * q.p, s.n * q.m * (1 - q.p))), ""]
+  ]);
+}
+
+// ======================= 2. Binomiale: diversi valori di p ========================
+function b2Sim() {
+  const ps = parseP($("b2_p").value);
+  need(ps.length > 0, "Assegna almeno un valore di p in (0, 1)");
+  const m = getM("b2"), sizes = sizesOf("b2"), R = Math.floor(num("b2_R")), seed = num("b2_seed");
+  return memo("b2", [ps, m, sizes, R, seed], () => ps.map(p => {
+    const sigma = Math.sqrt(m * p * (1 - p));
+    return { p, m, mu: m * p, sigma, g1: (1 - 2 * p) / sigma,
+             sim: makeMeans(sizes, R, seed + Math.round(1000 * p),
+                            (R, s) => Array.from({ length: R }, () => rbinom1(s * m, p) / s)) };
+  }));
+}
+
+function renderB2() {
+  let L;
+  try { L = b2Sim(); } catch (e) { mostraErrore(["b2_plot", "b2_tab"], e); return; }
+  const k = L.length, nc = Math.min(3, k), nr = Math.ceil(k / nc), size = Number($("b2_size").value);
+  const fixed = $("b2_fixed").checked;
+  const layout = { font, bargap: 0, plot_bgcolor: "white", paper_bgcolor: "white", showlegend: false,
+                   margin: { l: 55, r: 15, t: 30, b: 10 }, annotations: [] };
+  let tracce = [];
+  const gx = 0.06, gy = 0.16;                                 // spazi tra i pannelli
+  const righe = [];
+  L.forEach((q, i) => {
+    const s = pick(q.sim, size), se = q.sigma / Math.sqrt(s.n), z = s.m.map(v => (v - q.mu) / se);
+    const ax = i === 0 ? "" : String(i + 1);
+    const d = distPlot(z, latticeBreaks(z, 1 / (s.n * se), -q.mu / se), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
+                       `p = ${fmtG(q.p)}`, `n = ${s.n}, skewness = ${(q.g1 / Math.sqrt(s.n)).toFixed(2)}`, "z<sub>n</sub>", ax);
+    tracce = tracce.concat(d.tracce);
+    const r = Math.floor(i / nc), c = i % nc;
+    const w = (1 - gx * (nc - 1)) / nc, h = (1 - gy * (nr - 1) - 0.05) / nr;
+    const x0 = c * (w + gx), y1 = 1 - r * (h + gy) - 0.02;
+    layout["xaxis" + ax] = { ...d.xaxis, domain: [x0, x0 + w], anchor: "y" + ax, title: { ...d.xaxis.title, standoff: 4 } };
+    layout["yaxis" + ax] = { ...d.yaxis, domain: [y1 - h, y1], anchor: "x" + ax, title: { text: "density", standoff: 2 } };
+    layout.annotations.push({ text: `<b>${d.main}</b>`, x: x0 + w / 2, y: y1, xref: "paper", yref: "paper",
+                              xanchor: "center", yanchor: "bottom", showarrow: false, font: { size: 13 } });
+    righe.push([fmtG(q.p), String(s.n), f4(Math.min(s.n * q.m * q.p, s.n * q.m * (1 - q.p))), f4(mean(z)), f4(sd(z)),
+                f4(skewness(z), "NA"), f4(q.g1 / Math.sqrt(s.n)), f4(z.filter(v => Math.abs(v) > 1.959963984540054).length / z.length)]);
+  });
+  Plotly.react("b2_plot", tracce, layout, cfg);
+  $("b2_tab").innerHTML = tabella(["p", "n", "min(np, n(1-p))", "Media di Z_n", "Dev. Std. di Z_n",
+                                   "Skewness (sim.)", "Skewness (teor.)", "P(|Z_n| > 1.96) (sim.)"], righe);
+}
+
+// ========================= 3. Popolazione uniforme =========================
+function uPars() {
+  const a = num("u_a"), b = num("u_b");
+  need(!isNaN(a) && !isNaN(b) && b > a, "b deve risultare > a");
+  return { a, b, mu: (a + b) / 2, sigma: (b - a) / Math.sqrt(12) };
+}
+
+function renderU() {
+  let q;
+  try { q = uPars(); } catch (e) { mostraErrore(["u_pop", "u_plot", "u_tab"], e); return; }
+
+  // popolazione
+  try {
+    const N = Math.floor(num("u_N")); req(N >= 2);
+    const X = memo("u_pop", [q.a, q.b, N, num("u_seed")], () => { setSeed(num("u_seed"));
+      return Array.from({ length: N }, () => q.a + (q.b - q.a) * rng()); });
+    const h = hist(X, sturges(X)), br = h.breaks, dens = 1 / (q.b - q.a);
+    const ymax = Math.max(...h.density, dens) * 1.2;
+    Plotly.react("u_pop", [
+      { type: "bar", x: br.slice(0, -1).map((v, i) => (v + br[i + 1]) / 2), y: h.density, width: br.slice(0, -1).map((v, i) => br[i + 1] - v),
+        marker: { color: "red", line: { color: "black", width: 1 } }, showlegend: false, hovertemplate: "%{x:.4g}<br>densità %{y:.4f}<extra></extra>" },
+      { type: "scatter", mode: "lines", x: pad(q.a, q.b), y: [dens, dens], line: { color: "black", width: 2 }, showlegend: false, hoverinfo: "skip" },
+      { type: "scatter", mode: "lines", x: [q.mu, q.mu], y: [0, ymax * 1.04], line: { color: "blue", width: 2 }, showlegend: false, hoverinfo: "skip" }
+    ], { title: { text: `Popolazione Uniforme U(${fmtG(q.a)}, ${fmtG(q.b)})`, font: { size: 14 } }, font, bargap: 0,
+         xaxis: { ...asse(pad(q.a, q.b)), title: { text: titoloX("X", `N = ${N}`), font: { size: 12 } } },
+         yaxis: { ...asse([0, ymax * 1.04]), title: { text: "densità" } },
+         plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 75 } }, cfg);
+  } catch (e) { if (e instanceof Req || e instanceof Errore) mostraErrore(["u_pop"], e); else throw e; }
+
+  // medie campionarie
+  let s;
+  try {
+    const sizes = sizesOf("u"), R = Math.floor(num("u_R")), seed = num("u_seed");
+    const sim = memo("u", [q.a, q.b, sizes, R, seed], () => makeMeans(sizes, R, seed + 1, (R, s) => {
+      const out = new Array(R);
+      for (let r = 0; r < R; r++) { let t = 0; for (let j = 0; j < s; j++) t += rng(); out[r] = q.a + (q.b - q.a) * t / s; }
+      return out;
+    }));
+    s = pick(sim, Number($("u_size").value));
+  } catch (e) { mostraErrore(["u_plot", "u_tab"], e); return; }
+  const se = q.sigma / Math.sqrt(s.n), fixed = $("u_fixed").checked;
+  let d;
+  if ($("u_std").checked) {
+    const z = s.m.map(v => (v - q.mu) / se);
+    d = distPlot(z, sturges(z), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
+                 "Media campionaria standardizzata - Popolazione Uniforme", `dimensione campione = ${s.n}`, "z<sub>n</sub>");
+  } else {
+    const seMin = q.sigma / Math.sqrt(num("u_min"));
+    d = distPlot(s.m, sturges(s.m), q.mu, se, fixed, [q.mu - 2 * seMin, q.mu + 2 * seMin],
+                 1.12 * peak(q.sigma / Math.sqrt(num("u_max"))),
+                 "Distribuzione media campionaria - Popolazione Uniforme", `dimensione = ${s.n}`, "media campionaria");
+  }
+  disegnaSingolo("u_plot", d);
+  $("u_tab").innerHTML = tabella(["Quantità", "Simulato", "Teorico", "Normale"], [
+    ["Valore atteso delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
+    ["Deviazione standard delle medie campionari", f4(sd(s.m)), f4(se), ""],
+    ["Skewness delle medie campionari", f4(skewness(s.m)), f4(0), f4(0)]
+  ]);
+}
+
+// ---- rendering ed eventi ------------------------------------------------------------
+const RENDER = { b1: renderB1, b2: renderB2, u: renderU };
+function render(id) {
+  if (!$("tab_" + id).classList.contains("active")) return;   // si disegna solo la scheda visibile
+  try { RENDER[id](); }
+  catch (e) { if (!(e instanceof Req) && !(e instanceof Errore)) throw e; }
+}
+
+IDS.forEach(id => {
+  const tab = $("tab_" + id);
+  tab.addEventListener("input", e => {
+    const t = e.target;
+    if (t.id === id + "_size") { $(id + "_size_val").textContent = t.value; }
+    if (t.id === "b1_p") $("b1_p_val").textContent = t.value;
+    if ([id + "_min", id + "_max", id + "_step"].includes(t.id)) aggiornaSlider(id);
+    render(id);
+  });
+  tab.addEventListener("change", e => { if (e.target.type === "checkbox") render(id); });
+  // "Nuovi campioni": il seme aumenta di 1
+  $(id + "_new").addEventListener("click", () => { $(id + "_seed").value = num(id + "_seed") + 1; render(id); });
+  $(id + "_play").addEventListener("click", () => (timer[id] ? ferma(id) : avvia(id)));
+});
+
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  IDS.forEach(id => { $("tab_" + id).classList.toggle("active", id === b.dataset.tab); if (id !== b.dataset.tab && timer[id]) ferma(id); });
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab_" + b.dataset.tab)]);
+  render(b.dataset.tab);
+}));
+
+IDS.forEach(aggiornaSlider);
+render("b1");
+</script>
+</body>
+</html>
