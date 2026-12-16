@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendere il coefficiente di correlazione lineare r</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15px; color: #333; margin: 0; line-height: 1.45; }
+  nav { background: #f8f8f8; border-bottom: 1px solid #e7e7e7; display: flex; flex-wrap: wrap; align-items: stretch; padding: 0 15px; }
+  nav .brand { font-size: 18px; color: #777; padding: 15px 15px 15px 0; margin-right: 10px; }
+  nav button { background: none; border: none; color: #777; padding: 15px 14px; font-size: 15px; cursor: pointer; font-family: inherit; }
+  nav button:hover { color: #333; }
+  nav button.active { background: #e7e7e7; color: #555; }
+  .page { display: none; padding: 20px 15px 40px; gap: 20px; align-items: flex-start; }
+  .page.active { display: flex; }
+  .sidebar { flex: 0 0 33%; max-width: 380px; background: #fafafa; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 900px) { .page.active { flex-direction: column; } .sidebar { max-width: none; width: 100%; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label, .radio label { display: block; margin: 3px 0; cursor: pointer; }
+  .radio.inline label { display: inline-block; margin-right: 14px; }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  select { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  button.btn { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; margin: 0 4px 6px 0; font-family: inherit; }
+  button.btn:hover { background: #e6e6e6; }
+  button.primary { background: #337ab7; color: #fff; border-color: #2e6da4; }
+  button.primary:hover { background: #286090; }
+  button.sm { padding: 4px 9px; font-size: 12px; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  .row { display: grid; gap: 20px; }
+  .r84 { grid-template-columns: 2fr 1fr; } .r75 { grid-template-columns: 7fr 5fr; } .r66 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 1100px) { .row { grid-template-columns: 1fr !important; } }
+  .big-r { font-size: 2.2em; font-weight: 600; color: #08306b; margin: 0; }
+  .note { background: #f4f7fb; border-left: 4px solid #2166ac; padding: 10px 14px; margin: 10px 0; }
+  .note ul { margin: 6px 0 0; padding-left: 20px; }
+  .good { color: #1a7f37; font-weight: 600; } .bad { color: #b42318; font-weight: 600; }
+  table { border-collapse: collapse; font-size: 14px; margin: 8px 0 14px; }
+  th, td { padding: 5px 8px; border-top: 1px solid #ddd; text-align: left; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  table.striped tbody tr:nth-child(odd) { background: #f9f9f9; }
+  h5 { font-size: 14px; margin: 12px 0 4px; }
+  p { margin: 0 0 8px; }
+  .plot { width: 100%; }
+  #plot3 { cursor: crosshair; }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <span class="brand">Comprendere il coefficiente di correlazione lineare r</span>
+  <button class="active" data-p="p1">1 · Esplora r</button>
+  <button data-p="p2">2 · Indovina r</button>
+  <button data-p="p3">3 · Costruisci la nube di punti</button>
+  <button data-p="p4">4 · Cosa vuol dire 'lineare'</button>
+  <button data-p="p5">5 · Variabilità campionaria</button>
+</nav>
+
+<!-- ======================= 1. Esplora r ======================= -->
+<div class="page active" id="p1">
+  <div class="sidebar">
+    <div class="fg"><label class="lab">Correlazione obiettivo ρ <span class="val" id="rho_v">0.6</span></label>
+      <input type="range" id="rho" min="-1" max="1" step="0.05" value="0.6"><div class="lim"><span>-1</span><span>1</span></div></div>
+    <div class="fg"><label class="lab">Numerosità campionaria n <span class="val" id="n_v">50</span></label>
+      <input type="range" id="n" min="5" max="500" step="5" value="50"><div class="lim"><span>5</span><span>500</span></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="exact" checked> Rendi la r campionaria esattamente uguale a ρ</label>
+      <label><input type="checkbox" id="quad" checked> Mostra i quadranti (scarti dalle medie)</label>
+      <label><input type="checkbox" id="line1" checked> Mostra la retta dei minimi quadrati</label>
+    </div>
+    <button class="btn" id="resample">🎲 Nuovo campione</button>
+    <hr>
+  </div>
+  <div class="main">
+    <div class="row r84">
+      <div id="plot1" class="plot" style="height:480px"></div>
+      <div><p>r di Pearson</p><div id="r1"></div><div id="tab1"></div><div id="contrib1"></div></div>
+    </div>
+    <div class="note">Al variare di ρ la nube casuale viene deformata: così si può vedere come
+      i punti si spostano verso i quadranti <b style="color:#2166ac">blu (+)</b> o <b style="color:#d6604d">rossi (−)</b>.
+      r è la somma (riscalata) dei prodotti degli scarti standardizzati: i punti lontani dalle medie in direzione
+      concorde spingono r verso l'alto, quelli discordi verso il basso.</div>
+  </div>
+</div>
+
+<!-- ======================= 2. Indovina r ======================= -->
+<div class="page" id="p2">
+  <div class="sidebar">
+    <div class="fg"><label class="lab">La tua stima di r <span class="val" id="guess_v">0</span></label>
+      <input type="range" id="guess" min="-1" max="1" step="0.01" value="0"><div class="lim"><span>-1</span><span>1</span></div></div>
+    <button class="btn primary" id="submit">Invia la stima</button>
+    <button class="btn" id="newround">⏩ Grafico successivo</button>
+    <hr><div id="feedback"></div>
+    <hr><div id="score"></div>
+    <button class="btn sm" id="resetgame">Azzera il punteggio</button>
+  </div>
+  <div class="main">
+    <div class="row r75">
+      <div id="plot2" class="plot" style="height:450px"></div>
+      <div id="hist2" class="plot" style="height:450px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 3. Costruisci la tua ======================= -->
+<div class="page" id="p3">
+  <div class="sidebar">
+    <div class="fg radio"><label class="lab">Cliccando sul grafico si…</label>
+      <label><input type="radio" name="clickmode" value="add" checked> Aggiunge un punto</label>
+      <label><input type="radio" name="clickmode" value="remove"> Rimuove il punto più vicino</label></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="quad3"> Mostra i quadranti</label>
+      <label><input type="checkbox" id="line3" checked> Mostra la retta dei minimi quadrati</label>
+    </div>
+    <button class="btn" id="undo3">↶ Annulla</button>
+    <button class="btn" id="clear3">⌫ Cancella tutto</button>
+    <button class="btn" id="random3">🎲 Avvio casuale</button>
+    <hr>
+    <div class="note"><b>Prova a:</b><ul>
+      <li>Partire da una nuvola con r ≈ 0 e aggiungere UN punto molto lontano: quanto cambia r?</li>
+      <li>Disegnare una forma a U: cosa succede alla r di Pearson? E alla ρ di Spearman?</li>
+      <li>Disegnare una retta perfetta, poi aggiungere un solo punto fuori dalla retta.</li>
+      <li>Confrontare Pearson con Spearman e Kendall quando aggiungi degli outlier.</li></ul></div>
+  </div>
+  <div class="main">
+    <div class="row r84">
+      <div id="plot3" class="plot" style="height:520px"></div>
+      <div><p>r di Pearson</p><div id="r3"></div><div id="delta3"></div><div id="tab3"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 4. Trappole ======================= -->
+<div class="page" id="p4">
+  <div class="sidebar">
+    <div class="fg"><label class="lab" for="case">Situazione</label>
+      <select id="case">
+        <option value="parabola">Forte ma non lineare (parabola)</option>
+        <option value="circle">Dipendenza senza correlazione (cerchio)</option>
+        <option value="expo">Monotona ma non lineare (esponenziale)</option>
+        <option value="outlier">Un outlier influente</option>
+        <option value="simpson">Paradosso di Simpson (gruppi)</option>
+        <option value="range">Range ristretto</option>
+        <option value="anscombe">Diagrammi di Anscombe</option>
+      </select></div>
+    <div class="fg" id="box_range"><label class="lab">Mantieni solo le X comprese tra questi percentili
+        <span class="val" id="xrange_v">0 – 100</span></label>
+      <input type="range" id="xr_lo" min="0" max="100" step="5" value="0">
+      <input type="range" id="xr_hi" min="0" max="100" step="5" value="100">
+      <div class="lim"><span>0</span><span>100</span></div></div>
+    <div class="fg radio inline" id="box_aset"><label class="lab">Insieme di dati</label>
+      <label><input type="radio" name="aset" value="1" checked> 1</label><label><input type="radio" name="aset" value="2"> 2</label>
+      <label><input type="radio" name="aset" value="3"> 3</label><label><input type="radio" name="aset" value="4"> 4</label></div>
+    <div id="box_pitnew"><button class="btn" id="pitnew">🎲 Nuovi dati</button></div>
+    <hr><div id="pittext"></div>
+  </div>
+  <div class="main">
+    <div class="row r84">
+      <div id="plot4" class="plot" style="height:500px"></div>
+      <div id="tab4"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= 5. Variabilità campionaria ======================= -->
+<div class="page" id="p5">
+  <div class="sidebar">
+    <div class="fg"><label class="lab">Correlazione nella popolazione ρ <span class="val" id="rho5_v">0.3</span></label>
+      <input type="range" id="rho5" min="-0.95" max="0.95" step="0.05" value="0.3"><div class="lim"><span>-0.95</span><span>0.95</span></div></div>
+    <div class="fg"><label class="lab">Numerosità campionaria n <span class="val" id="n5_v">20</span></label>
+      <input type="range" id="n5" min="5" max="300" step="1" value="20"><div class="lim"><span>5</span><span>300</span></div></div>
+    <div class="fg"><label class="lab">Numero di campioni <span class="val" id="reps5_v">1000</span></label>
+      <input type="range" id="reps5" min="100" max="5000" step="100" value="1000"><div class="lim"><span>100</span><span>5000</span></div></div>
+    <button class="btn primary" id="sim5">▶ Simula</button>
+    <hr><div id="tab5"></div>
+    <div class="note">Ogni campione fornisce una r diversa. n piccolo → grande dispersione e distribuzione asimmetrica
+      quando ρ è lontano da 0. La trasformazione di Fisher z = atanh(r) è approssimativamente normale con
+      SE = 1/√(n−3), e viene usata per costruire gli intervalli di confidenza a destra.</div>
+  </div>
+  <div class="main">
+    <div class="row r66">
+      <div id="hist5" class="plot" style="height:460px"></div>
+      <div id="ci5" class="plot" style="height:460px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Insegnare la correlazione — versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+const COL_POS = "#2166ac", COL_NEG = "#d6604d", COL_LINE = "#08306b";
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+// ---- funzioni statistiche (come in R) ---------------------------------------
+function rnorm(n) {                         // Box–Muller
+  const out = new Array(n);
+  for (let i = 0; i < n; i += 2) {
+    const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+    out[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) out[i + 1] = r * Math.sin(2 * Math.PI * v);
+  }
+  return out;
+}
+const runif = (n, a, b) => Array.from({ length: n }, () => a + (b - a) * Math.random());
+const mean = x => x.reduce((s, v) => s + v, 0) / x.length;
+const cov = (x, y) => { const mx = mean(x), my = mean(y); let s = 0; for (let i = 0; i < x.length; i++) s += (x[i] - mx) * (y[i] - my); return s / (x.length - 1); };
+const variance = x => cov(x, x);
+const sd = x => Math.sqrt(variance(x));
+const pearson = (x, y) => cov(x, y) / (sd(x) * sd(y));
+function ranks(x) {                         // ranghi medi in caso di ties
+  const o = x.map((v, i) => i).sort((a, b) => x[a] - x[b]), r = new Array(x.length);
+  for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && x[o[j + 1]] === x[o[i]]) j++;
+    for (let k = i; k <= j; k++) r[o[k]] = (i + j) / 2 + 1; i = j + 1; }
+  return r;
+}
+function kendall(x, y) {                    // tau-b, come cor(method = "kendall")
+  let c = 0, tx = 0, ty = 0;
+  for (let i = 0; i < x.length; i++) for (let j = i + 1; j < x.length; j++) {
+    const a = Math.sign(x[i] - x[j]), b = Math.sign(y[i] - y[j]);
+    c += a * b; if (a !== 0) tx++; if (b !== 0) ty++;
+  }
+  return c / Math.sqrt(tx * ty);
+}
+function safeCor(x, y, method = "pearson") {
+  if (x.length < 3 || sd(x) === 0 || sd(y) === 0) return NaN;
+  if (method === "spearman") return pearson(ranks(x), ranks(y));
+  if (method === "kendall") return kendall(x, y);
+  return pearson(x, y);
+}
+const fmt = (v, d = 3) => (v === null || v === undefined || Number.isNaN(v) ? "—" : v.toFixed(d));
+function lmCoef(x, y) { const b = cov(x, y) / variance(x); return [mean(y) - b * mean(x), b]; }
+function quantile(x, p) {                   // tipo 7
+  const o = [...x].sort((a, b) => a - b), h = (o.length - 1) * p, lo = Math.floor(h), hi = Math.ceil(h);
+  return o[lo] + (h - lo) * (o[hi] - o[lo]);
+}
+const scale = x => { const m = mean(x), s = sd(x); return x.map(v => (v - m) / s); };
+
+// quantile della t di Student: qt(p, df) via funzione beta incompleta
+function lgamma(z) {
+  const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let x = z, y = z, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015;
+  for (const c of g) s += c / ++y;
+  return -t + Math.log(2.5066282746310005 * s / x);
+}
+function betacf(a, b, x) {
+  let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-14) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const pt = (t, df) => { const p = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5); return t > 0 ? 1 - p : p; };
+function qt(p, df) { let lo = -100, hi = 100; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (pt(m, df) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+const Z975 = 1.959963984540054;
+
+// (x, y) con correlazione rho dai vettori di rumore x0, z0;
+// exact = true rende la correlazione campionaria esattamente pari a rho
+function makeXY(x0, z0, rho, exact = true) {
+  let x = x0, z = z0;
+  if (exact) {
+    x = scale(x0);
+    const [a, b] = lmCoef(x, z0);
+    z = scale(z0.map((v, i) => v - a - b * x[i]));
+  }
+  const s = Math.sqrt(1 - rho * rho);
+  return { x: x.map(v => 50 + 10 * v), y: x.map((v, i) => 100 + 15 * (rho * v + s * z[i])) };
+}
+
+// ---- grafici ----------------------------------------------------------------------
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 13, color: "#222" };
+function rangeOf(v, lim) {                  // come plot(): range dei dati (o xlim) esteso del 4%
+  let lo, hi;
+  if (lim) [lo, hi] = lim;
+  else if (v.length === 0) [lo, hi] = [0, 1];
+  else { lo = Math.min(...v); hi = Math.max(...v); }
+  if (hi === lo) { const d = Math.abs(lo) * 0.04 || 1; return [lo - d, hi + d]; }
+  const d = (hi - lo) * 0.04; return [lo - d, hi + d];
+}
+const asse = (r, title) => ({ range: r, title: { text: title }, showgrid: true, gridcolor: "#ebebeb", zeroline: false,
+                              showline: true, linecolor: "#333", ticks: "outside", fixedrange: true });
+const lineaRetta = (a, b, xr, stile) => ({ type: "scatter", mode: "lines", x: xr, y: xr.map(v => a + b * v), hoverinfo: "skip", ...stile });
+
+// Diagramma di dispersione con quadranti colorati e retta dei minimi quadrati (opzionali)
+function scatterR(d, o = {}) {
+  const n = d.x.length, xr = rangeOf(d.x, o.xlim), yr = rangeOf(d.y, o.ylim);
+  const tracce = [], shapes = [], annotations = [];
+  let pcol = o.pcol;
+  if (o.quadrants && n > 0) {
+    const mx = mean(d.x), my = mean(d.y), fp = rgba(COL_POS, 0.10), fn = rgba(COL_NEG, 0.10);
+    const rect = (x0, y0, x1, y1, c) => shapes.push({ type: "rect", x0, y0, x1, y1, fillcolor: c, line: { width: 0 }, layer: "below" });
+    rect(mx, my, xr[1], yr[1], fp); rect(xr[0], yr[0], mx, my, fp); rect(xr[0], my, mx, yr[1], fn); rect(mx, yr[0], xr[1], my, fn);
+    shapes.push({ type: "line", x0: mx, x1: mx, y0: yr[0], y1: yr[1], line: { dash: "dash", color: "#666", width: 1 } });
+    shapes.push({ type: "line", x0: xr[0], x1: xr[1], y0: my, y1: my, line: { dash: "dash", color: "#666", width: 1 } });
+    const seg = (x, y, t, c, xa, ya) => annotations.push({ x, y, text: t, showarrow: false, xanchor: xa, yanchor: ya, font: { size: 24, color: c }, xshift: xa === "right" ? -8 : 8, yshift: ya === "top" ? -2 : 2 });
+    seg(xr[1], yr[1], "+", COL_POS, "right", "top"); seg(xr[0], yr[0], "+", COL_POS, "left", "bottom");
+    seg(xr[0], yr[1], "−", COL_NEG, "left", "top"); seg(xr[1], yr[0], "−", COL_NEG, "right", "bottom");
+    if (!pcol) pcol = d.x.map((v, i) => ((v - mx) * (d.y[i] - my) >= 0 ? COL_POS : COL_NEG));
+  }
+  if (!pcol) pcol = "#333333";
+  const colori = Array.isArray(pcol) ? pcol.map(c => rgba(c, 0.75)) : rgba(pcol, 0.75);
+  tracce.push({ type: "scatter", mode: "markers", x: d.x, y: d.y, marker: { color: colori, size: 8 }, showlegend: false,
+                hovertemplate: "(%{x:.2f}, %{y:.2f})<extra></extra>" });
+  if (o.line !== false && n > 2 && sd(d.x) > 0) {
+    const [a, b] = lmCoef(d.x, d.y);
+    tracce.push(lineaRetta(a, b, xr, { line: { color: COL_LINE, width: 3 }, showlegend: false }));
+  }
+  const layout = { font, xaxis: asse(xr, o.xlab || "X"), yaxis: asse(yr, o.ylab || "Y"), shapes, annotations,
+                   plot_bgcolor: "white", paper_bgcolor: "white", showlegend: false, hovermode: "closest",
+                   legend: { x: 0.01, y: 0.99, bgcolor: "rgba(255,255,255,0)" },
+                   margin: { l: 60, r: 15, t: o.main ? 45 : 15, b: 55 } };
+  if (o.main) layout.title = { text: o.main, font: { size: 15 } };
+  return { tracce, layout, xr, yr };
+}
+const disegna = (id, f) => Plotly.react(id, f.tracce, f.layout, cfg);
+
+function statTable(d) {
+  const r = safeCor(d.x, d.y), n = d.x.length;
+  return tabella(["Statistica", "Valore"], [
+    ["n", String(n)], ["r di Pearson", fmt(r)], ["r²", fmt(r * r)],
+    ["Covarianza", n > 1 ? fmt(cov(d.x, d.y), 2) : "—"],
+    ["ρ di Spearman", fmt(safeCor(d.x, d.y, "spearman"))], ["τ di Kendall", fmt(safeCor(d.x, d.y, "kendall"))]]);
+}
+const tabella = (intest, righe) => `<table class="striped"><thead><tr>${intest.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+  righe.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+
+// ================= 1. Esplora r =====================================
+let base1 = { x: rnorm(500), z: rnorm(500) };
+function d1() {
+  const n = Number($("n").value);
+  return makeXY(base1.x.slice(0, n), base1.z.slice(0, n), Number($("rho").value), $("exact").checked);
+}
+function render1() {
+  const d = d1();
+  disegna("plot1", scatterR(d, { quadrants: $("quad").checked, line: $("line1").checked }));
+  $("r1").innerHTML = `<p class="big-r">${fmt(safeCor(d.x, d.y))}</p>`;
+  $("tab1").innerHTML = statTable(d);
+  const n = d.x.length, mx = mean(d.x), my = mean(d.y), sx = sd(d.x), sy = sd(d.y);
+  const pr = d.x.map((v, i) => ((v - mx) / sx) * ((d.y[i] - my) / sy) / (n - 1));
+  const pos = pr.filter(v => v >= 0), neg = pr.filter(v => v < 0), s = a => a.reduce((t, v) => t + v, 0);
+  $("contrib1").innerHTML = `<h5>Scomposizione di r</h5><table>
+    <tr><td style="color:${COL_POS}">Punti nei quadranti +</td><td>${pos.length}</td></tr>
+    <tr><td style="color:${COL_NEG}">Punti nei quadranti −</td><td>${neg.length}</td></tr>
+    <tr><td style="color:${COL_POS}">Somma dei contributi +</td><td>${fmt(s(pos))}</td></tr>
+    <tr><td style="color:${COL_NEG}">Somma dei contributi −</td><td>${fmt(s(neg))}</td></tr>
+    <tr><td><b>Totale = r</b></td><td><b>${fmt(s(pr))}</b></td></tr></table>`;
+}
+
+// ================= 2. Indovina r ====================================
+const game = { d: null, truth: NaN, revealed: false, hist: [] };
+function newRound() {
+  const rho = -1 + 2 * Math.random(), n = 30 + Math.floor(Math.random() * 91);
+  game.d = makeXY(rnorm(n), rnorm(n), rho, false);
+  game.truth = pearson(game.d.x, game.d.y);
+  game.revealed = false;
+  $("guess").value = 0; $("guess_v").textContent = "0";
+  render2();
+}
+function render2() {
+  disegna("plot2", scatterR(game.d, { line: game.revealed,
+    main: game.revealed ? "r vera = " + fmt(game.truth) : "Quanto vale r?" }));
+  const h = game.hist;
+  if (!game.revealed) $("feedback").innerHTML = "<p>Osserva il grafico, muovi il cursore e invia la stima.</p>";
+  else {
+    const g = h[h.length - 1].guess, err = Math.abs(g - game.truth);
+    const msg = err < 0.05 ? "Eccellente!" : err < 0.15 ? "Bene!" : err < 0.30 ? "Non male." : "Continua ad allenarti!";
+    $("feedback").innerHTML = `<p>r vera: <b>${fmt(game.truth)}</b></p><p>La tua stima: <b>${fmt(g, 2)}</b></p>
+      <p>Errore: <span class="${err < 0.15 ? "good" : "bad"}">${fmt(err)}</span> — ${msg}</p>
+      <p><em>Premi 'Grafico successivo' per continuare.</em></p>`;
+  }
+  const errs = h.map(e => Math.abs(e.guess - e.truth));
+  $("score").innerHTML = h.length === 0 ? "<p>Nessun turno giocato finora.</p>" :
+    `<p>Turni: <b>${h.length}</b></p><p>Errore assoluto medio: <b>${fmt(mean(errs))}</b></p>
+     <p>Entro ±0,10: <b>${errs.filter(e => e <= 0.10).length}</b></p>`;
+
+  const tr = [
+    { type: "scatter", mode: "lines", x: [-1, 1, 1, -1, -1], y: [-0.9, 1.1, 0.9, -1.1, -0.9], fill: "toself",
+      fillcolor: rgba("#1a7f37", 0.08), line: { width: 0 }, name: "fascia ±0,10", hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: [-1.2, 1.2], y: [-1.2, 1.2], line: { dash: "dash", color: "#666", width: 1.5 }, name: "stima perfetta", hoverinfo: "skip" }
+  ];
+  if (h.length > 0) {
+    tr.push({ type: "scatter", mode: "markers", x: h.map(e => e.truth), y: h.map(e => e.guess), showlegend: false,
+              marker: { color: rgba(COL_POS, 0.8), size: 10 }, hovertemplate: "r vera %{x:.3f}<br>stima %{y:.2f}<extra></extra>" });
+    if (h.length >= 3) {
+      const [a, b] = lmCoef(h.map(e => e.truth), h.map(e => e.guess));
+      tr.push(lineaRetta(a, b, [-1.2, 1.2], { line: { color: COL_NEG, width: 2 }, name: "la tua tendenza (≥ 3 turni)" }));
+    }
+  }
+  if (h.length < 3) tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], line: { color: COL_NEG, width: 2 }, name: "la tua tendenza (≥ 3 turni)" });
+  Plotly.react("hist2", tr, { font, title: { text: "Le tue stime", font: { size: 15 } },
+    xaxis: asse([-1.08, 1.08], "r vera"), yaxis: { ...asse([-1.08, 1.08], "La tua stima"), scaleanchor: "x" },
+    legend: { x: 0.01, y: 0.99, bgcolor: "rgba(255,255,255,0)", font: { size: 11 } },
+    plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 55 } }, cfg);
+}
+
+// ================= 3. Costruisci la tua =============================
+function randomCloud(n = 15) {
+  const d = makeXY(rnorm(n), rnorm(n), 0, false), cl = v => Math.min(Math.max(v, 5), 95);
+  return { x: d.x.map(v => cl((v - 50) * 1.5 + 50)), y: d.y.map(v => cl(v - 100 + 50)) };
+}
+let pts = randomCloud(), prev = null;      // prev: stato prima dell'ultima modifica (annulla e delta r)
+const setPts = nd => { prev = pts; pts = nd; render3(); };
+
+function render3() {
+  const d = pts, f = scatterR(d, { quadrants: $("quad3").checked && d.x.length > 1, line: $("line3").checked, xlim: [0, 100], ylim: [0, 100] });
+  if (d.x.length === 0) f.layout.annotations.push({ x: 50, y: 50, text: "Clicca per aggiungere punti", showarrow: false, font: { size: 18, color: "#888" } });
+  f.layout.dragmode = false;
+  disegna("plot3", f);
+  const r1 = safeCor(d.x, d.y);
+  $("r3").innerHTML = `<p class="big-r">${fmt(r1)}</p>`;
+  let dh = "";
+  if (prev) {
+    const r0 = safeCor(prev.x, prev.y);
+    if (!Number.isNaN(r0) && !Number.isNaN(r1)) {
+      const dr = r1 - r0;
+      dh = `<p>Variazione dopo l'ultima azione: <span class="${dr >= 0 ? "good" : "bad"}">${dr >= 0 ? "+" : ""}${fmt(dr)}</span></p>`;
+    }
+  }
+  $("delta3").innerHTML = dh;
+  $("tab3").innerHTML = statTable(d);
+}
+
+// clic in un punto qualsiasi dell'area del grafico → coordinate nei dati
+$("plot3").addEventListener("click", ev => {
+  const gd = $("plot3"), fl = gd._fullLayout;
+  if (!fl) return;
+  const box = gd.getBoundingClientRect(), xa = fl.xaxis, ya = fl.yaxis;
+  const px = ev.clientX - box.left - xa._offset, py = ev.clientY - box.top - ya._offset;
+  if (px < 0 || py < 0 || px > xa._length || py > ya._length) return;
+  const cx = xa.p2l(px), cy = ya.p2l(py), d = pts;
+  if (document.querySelector("input[name=clickmode]:checked").value === "add") setPts({ x: [...d.x, cx], y: [...d.y, cy] });
+  else if (d.x.length > 0) {
+    let best = 0; d.x.forEach((v, i) => { if ((v - cx) ** 2 + (d.y[i] - cy) ** 2 < (d.x[best] - cx) ** 2 + (d.y[best] - cy) ** 2) best = i; });
+    setPts({ x: d.x.filter((_, i) => i !== best), y: d.y.filter((_, i) => i !== best) });
+  }
+});
+$("undo3").onclick = () => { if (prev) { pts = prev; prev = null; render3(); } };
+$("clear3").onclick = () => setPts({ x: [], y: [] });
+$("random3").onclick = () => setPts(randomCloud());
+
+// ================= 4. Trappole ======================================
+const ANSCOMBE = {
+  x1: [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5], x4: [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8],
+  y1: [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68],
+  y2: [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74],
+  y3: [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73],
+  y4: [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]
+};
+let pitDati = null;
+function generaPit() {
+  const c = $("case").value; let x = [], y = [], grp = null, out = null;
+  if (c === "parabola") { x = runif(80, -3, 3); const e = rnorm(80); y = x.map((v, i) => v * v + 0.6 * e[i]); }
+  else if (c === "circle") { const a = runif(150, 0, 2 * Math.PI), e1 = rnorm(150), e2 = rnorm(150);
+    x = a.map((v, i) => Math.cos(v) + 0.05 * e1[i]); y = a.map((v, i) => Math.sin(v) + 0.05 * e2[i]); }
+  else if (c === "expo") { x = runif(60, 0, 5); const e = rnorm(60); y = x.map((v, i) => Math.exp(v) * Math.exp(0.25 * e[i])); }
+  else if (c === "outlier") { x = [...rnorm(25), 7]; y = [...rnorm(25), 7]; out = x.map((_, i) => i === 25); }
+  else if (c === "simpson") { grp = Array.from({ length: 90 }, (_, i) => Math.floor(i / 30) + 1);
+    const e1 = rnorm(90), e2 = rnorm(90);
+    x = grp.map((g, i) => 2 * g + 0.7 * e1[i]); y = grp.map((g, i) => 3 * g - 0.8 * (x[i] - 2 * g) + 0.5 * e2[i]); }
+  else if (c === "range") { x = rnorm(200); const e = rnorm(200); y = x.map((v, i) => 0.7 * v + Math.sqrt(1 - 0.49) * e[i]); }
+  pitDati = { d: { x, y }, grp, out };
+}
+const anscombeData = () => { const k = document.querySelector("input[name=aset]:checked").value;
+  return { x: ANSCOMBE[k === "4" ? "x4" : "x1"], y: ANSCOMBE["y" + k] }; };
+const sub = (d, keep) => ({ x: d.x.filter((_, i) => keep[i]), y: d.y.filter((_, i) => keep[i]) });
+function rangeKeep() {
+  const d = pitDati.d, lo = quantile(d.x, Number($("xr_lo").value) / 100), hi = quantile(d.x, Number($("xr_hi").value) / 100);
+  return d.x.map(v => v >= lo && v <= hi);
+}
+
+const TESTI = {
+  parabola: "Y è quasi una funzione deterministica di X, eppure la r di Pearson ≈ 0. r misura solo l'associazione LINEARE: in una forma a U simmetrica i contributi positivi e negativi si compensano.",
+  circle: "X e Y sono chiaramente dipendenti (stanno su un cerchio) ma incorrelate. Correlazione nulla NON implica indipendenza.",
+  expo: "La relazione è perfettamente monotona ma curva. La ρ di Spearman (basata sui ranghi) è vicina a 1, mentre la r di Pearson è più bassa. Immagina di trasformare Y con il logaritmo: la nuvola diventerebbe lineare.",
+  outlier: "Senza il punto rosso non c'è praticamente correlazione. Un solo punto, lontano da entrambe le medie, contribuisce con un prodotto degli scarti enorme e crea una r elevata. Guarda sempre il grafico!",
+  simpson: "All'interno di ogni gruppo l'associazione è NEGATIVA, ma unendo i gruppi si ottiene una correlazione POSITIVA, perché i gruppi differiscono in entrambe le medie. Una variabile nascosta (il gruppo) inverte il segno.",
+  range: "Restringi l'intervallo di percentili di X: la correlazione nel campione ristretto diminuisce, anche se la relazione sottostante è la stessa. Es. punteggi al test di ammissione e rendimento considerando solo gli studenti ammessi.",
+  anscombe: "Quattro insiemi di dati con medie, varianze, correlazione (r ≈ 0,816) e retta di regressione (quasi) identiche — e grafici completamente diversi. Le statistiche di sintesi non sostituiscono la rappresentazione grafica dei dati (Anscombe, 1973)."
+};
+
+function render4() {
+  const c = $("case").value;
+  $("box_range").style.display = c === "range" ? "" : "none";
+  $("box_aset").style.display = c === "anscombe" ? "" : "none";
+  $("box_pitnew").style.display = c !== "anscombe" ? "" : "none";
+  $("pittext").innerHTML = `<div class="note">${TESTI[c]}</div>`;
+  const L = (d, stile, name) => { const [a, b] = lmCoef(d.x, d.y); return { a, b, stile, name }; };
+
+  if (c === "anscombe") {
+    const d = anscombeData(), k = document.querySelector("input[name=aset]:checked").value;
+    const f = scatterR(d, { xlim: [3, 20], ylim: [2, 14], main: `Insieme di Anscombe ${k}  —  r = ${fmt(pearson(d.x, d.y))}` });
+    disegna("plot4", f);
+    const [a, b] = lmCoef(d.x, d.y);
+    $("tab4").innerHTML = tabella(["Statistica", "Valore"], [
+      ["media X", fmt(mean(d.x), 2)], ["media Y", fmt(mean(d.y), 2)], ["varianza X", fmt(variance(d.x), 2)],
+      ["varianza Y", fmt(variance(d.y), 2)], ["r di Pearson", fmt(pearson(d.x, d.y))],
+      ["Retta MQ", `y = ${fmt(a, 2)} + ${fmt(b, 2)}x`], ["ρ di Spearman", fmt(safeCor(d.x, d.y, "spearman"))]]);
+    return;
+  }
+  const p = pitDati, d = p.d;
+  let f, rette = [], extra = [];
+  if (c === "simpson") {
+    const pal = ["#1b9e77", "#d95f02", "#7570b3"];
+    f = scatterR(d, { line: false, pcol: p.grp.map(g => pal[g - 1]), main: "Colore = gruppo" });
+    [1, 2, 3].forEach(g => rette.push(L(sub(d, p.grp.map(v => v === g)), { color: pal[g - 1], width: 2 }, "Gruppo " + g)));
+    rette.push(L(d, { color: "black", width: 3, dash: "dash" }, "Tutti i dati"));
+    extra = [1, 2, 3].map(g => { const s = sub(d, p.grp.map(v => v === g)); return ["r nel gruppo " + g, fmt(pearson(s.x, s.y))]; });
+  } else if (c === "outlier") {
+    f = scatterR(d, { line: false, pcol: p.out.map(o => (o ? COL_NEG : "#333333")) });
+    const dd = sub(d, p.out.map(o => !o));
+    rette.push(L(d, { color: COL_NEG, width: 3 }, "Con l'outlier"), L(dd, { color: COL_POS, width: 3, dash: "dash" }, "Senza l'outlier"));
+    extra = [["r di Pearson senza outlier", fmt(safeCor(dd.x, dd.y))], ["ρ di Spearman senza outlier", fmt(safeCor(dd.x, dd.y, "spearman"))]];
+  } else if (c === "range") {
+    const k = rangeKeep();
+    f = scatterR(d, { line: false, pcol: k.map(v => (v ? COL_POS : "#cccccc")) });
+    rette.push(L(d, { color: "#7f7f7f", width: 2, dash: "dash" }, null));
+    const dk = sub(d, k);
+    if (dk.x.length > 2) rette.push(L(dk, { color: COL_LINE, width: 3 }, null));
+    $("tab4").innerHTML = tabella(["Statistica", "Valore"], [
+      ["n (tutti)", String(d.x.length)], ["r (tutti i dati)", fmt(pearson(d.x, d.y))],
+      ["n (mantenuti)", String(dk.x.length)], ["r (range ristretto)", fmt(safeCor(dk.x, dk.y))]]);
+  } else f = scatterR(d);
+  rette.forEach(r => f.tracce.push(lineaRetta(r.a, r.b, f.xr, { line: r.stile, name: r.name, showlegend: !!r.name })));
+  if (rette.some(r => r.name)) f.layout.showlegend = true;
+  disegna("plot4", f);
+  if (c !== "range") {
+    const base = statTable(d);
+    $("tab4").innerHTML = extra.length ? base.replace("</tbody>", extra.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("") + "</tbody>") : base;
+  }
+}
+
+// ================= 5. Variabilità campionaria =======================
+let sim = null;
+function simula() {
+  const rho = Number($("rho5").value), n = Number($("n5").value), R = Number($("reps5").value);
+  const s = Math.sqrt(1 - rho * rho), se = 1 / Math.sqrt(n - 3), tcrit = qt(0.975, n - 2);
+  const r = [], lo = [], hi = [], sig = [];
+  for (let i = 0; i < R; i++) {
+    const x = rnorm(n), e = rnorm(n), y = x.map((v, j) => rho * v + s * e[j]);
+    const ri = pearson(x, y), z = Math.atanh(ri);
+    r.push(ri); lo.push(Math.tanh(z - Z975 * se)); hi.push(Math.tanh(z + Z975 * se));
+    sig.push(Math.abs(ri * Math.sqrt(n - 2) / Math.sqrt(1 - ri * ri)) > tcrit);
+  }
+  sim = { r, lo, hi, rho, n, sig };
+  render5();
+}
+function render5() {
+  const s = sim, br = Array.from({ length: 81 }, (_, i) => -1 + i * 0.025), counts = new Array(80).fill(0);
+  s.r.forEach(v => { let k = Math.ceil((v + 1) / 0.025 - 1e-9) - 1; counts[Math.min(79, Math.max(0, k))]++; });
+  const ymax = Math.max(...counts) * 1.04, mr = mean(s.r);
+  Plotly.react("hist5", [
+    { type: "bar", x: br.slice(0, -1).map(b => b + 0.0125), y: counts, width: 0.025, showlegend: false,
+      marker: { color: rgba(COL_POS, 0.5), line: { color: "white", width: 1 } }, hovertemplate: "%{x:.3f}: %{y}<extra></extra>" },
+    { type: "scatter", mode: "lines", x: [s.rho, s.rho], y: [0, ymax], line: { color: COL_NEG, width: 3 }, name: "ρ = " + s.rho, hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: [mr, mr], y: [0, ymax], line: { color: COL_LINE, width: 2, dash: "dash" }, name: "media di r", hoverinfo: "skip" }
+  ], { font, bargap: 0, title: { text: `Distribuzione campionaria di r  (n = ${s.n})`, font: { size: 15 } },
+       xaxis: asse([-1.08, 1.08], "r campionaria"), yaxis: asse([0, ymax], "Frequenza"),
+       legend: { x: 0.01, y: 0.99, bgcolor: "rgba(255,255,255,0)" },
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 55 } }, cfg);
+
+  const k = Math.min(50, s.r.length), idx = Array.from({ length: k }, (_, i) => i);
+  const cover = idx.map(i => s.lo[i] <= s.rho && s.hi[i] >= s.rho);
+  const seg = c => { const xs = [], ys = []; idx.forEach(i => { if (cover[i] === c) { xs.push(s.lo[i], s.hi[i], null); ys.push(i + 1, i + 1, null); } }); return { xs, ys }; };
+  const sc = seg(true), sn = seg(false);
+  Plotly.react("ci5", [
+    { type: "scatter", mode: "lines", x: [0, 0], y: [0, k + 1], line: { color: "#b3b3b3", width: 1 }, showlegend: false, hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: [s.rho, s.rho], y: [0, k + 1], line: { color: "black", width: 2, dash: "dash" }, showlegend: false, hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: sc.xs.length ? sc.xs : [null], y: sc.ys.length ? sc.ys : [null], line: { color: COL_POS, width: 2 }, name: "contiene ρ", hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: sn.xs.length ? sn.xs : [null], y: sn.ys.length ? sn.ys : [null], line: { color: COL_NEG, width: 2 }, name: "non contiene ρ", hoverinfo: "skip" },
+    { type: "scatter", mode: "markers", x: s.r.slice(0, k), y: idx.map(i => i + 1), marker: { color: "black", size: 5 }, showlegend: false,
+      customdata: idx.map(i => [s.lo[i], s.hi[i]]), hovertemplate: "r = %{x:.3f}<br>IC [%{customdata[0]:.3f}, %{customdata[1]:.3f}]<extra></extra>" }
+  ], { font, title: { text: `Primi ${k} intervalli di confidenza`, font: { size: 15 } },
+       xaxis: asse([-1.08, 1.08], "IC al 95% per ρ (z di Fisher)"), yaxis: { ...asse(rangeOf([], [1, k]), "Campione"), showgrid: false },
+       legend: { x: 0.01, y: 0.01, yanchor: "bottom", bgcolor: "white" },
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 55 } }, cfg);
+
+  const cov = mean(s.lo.map((v, i) => (v <= s.rho && s.hi[i] >= s.rho ? 1 : 0)));
+  const r1 = v => String(Math.round(1000 * v) / 10);
+  $("tab5").innerHTML = tabella(["Quantità", "Valore"], [
+    ["Media di r", fmt(mean(s.r))], ["DS di r", fmt(sd(s.r))],
+    ["Min / max r", `${fmt(Math.min(...s.r), 2)} / ${fmt(Math.max(...s.r), 2)}`],
+    ["Copertura IC", r1(cov) + "%"],
+    [s.rho === 0 ? "Errore di I tipo (test al 5%)" : "Potenza (test al 5% di ρ = 0)", r1(mean(s.sig.map(Number))) + "%"]]);
+}
+
+// ---- eventi ---------------------------------------------------------------------
+const valore = (id, f = v => v) => $(id).addEventListener("input", () => { $(id + "_v").textContent = f($(id).value); });
+["rho", "n", "guess", "rho5", "n5", "reps5"].forEach(id => valore(id));
+["rho", "n", "exact", "quad", "line1"].forEach(id => $(id).addEventListener("input", render1));
+$("resample").onclick = () => { base1 = { x: rnorm(500), z: rnorm(500) }; render1(); };
+
+$("newround").onclick = newRound;
+$("submit").onclick = () => { if (game.revealed) return; game.revealed = true;
+  game.hist.push({ truth: game.truth, guess: Number($("guess").value) }); render2(); };
+$("resetgame").onclick = () => { game.hist = []; newRound(); };
+
+["quad3", "line3"].forEach(id => $(id).addEventListener("input", render3));
+
+$("case").addEventListener("change", () => { generaPit(); render4(); });
+$("pitnew").onclick = () => { generaPit(); render4(); };
+document.querySelectorAll("input[name=aset]").forEach(r => r.addEventListener("change", render4));
+["xr_lo", "xr_hi"].forEach(id => $(id).addEventListener("input", () => {
+  let lo = Number($("xr_lo").value), hi = Number($("xr_hi").value);
+  if (lo > hi) { if (id === "xr_lo") $("xr_hi").value = hi = lo; else $("xr_lo").value = lo = hi; }
+  $("xrange_v").textContent = `${lo} – ${hi}`; render4();
+}));
+$("sim5").onclick = simula;
+
+const RENDER = { p1: render1, p2: render2, p3: render3, p4: render4, p5: render5 };
+document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === b.dataset.p));
+  RENDER[b.dataset.p]();                      // ridisegna alla larghezza giusta
+}));
+
+// avvio
+render1();
+newRound(); generaPit(); simula();
+</script>
+</body>
+</html>

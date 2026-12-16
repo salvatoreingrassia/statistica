@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teorema del Limite Centrale: Popolazioni Binomiale e Uniforme</title>
+<title>Teorema del limite centrale: popolazioni binomiale e uniforme</title>
 <script>
   window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] } };
 </script>
@@ -53,26 +53,26 @@
 </head>
 <body>
 
-<h2>Teorema del Limite Centrale: Popolazioni Binomiale e Uniform</h2>
+<h2>Teorema del limite centrale: popolazioni binomiale e uniforme</h2>
 
 <div class="tabs" id="tabs">
-  <button class="active" data-tab="b1">1. Distribuzione Binomiale</button>
-  <button data-tab="b2">2. Distribizione Binomiale – differenti p</button>
-  <button data-tab="u">3. Distribuzione Uniforme</button>
+  <button class="active" data-tab="b1">1. Popolazione binomiale</button>
+  <button data-tab="b2">2. Binomiale – diversi valori di p</button>
+  <button data-tab="u">3. Popolazione uniforme</button>
 </div>
 
 <!-- ===================== 1. Popolazione binomiale ===================== -->
 <div class="tab active" id="tab_b1">
   <div class="sidebar" data-id="b1">
-    <p>Populazione \(B(m, p)\): \(\mu = mp\), \(\sigma^2 = mp(1-p)\).</p>
-    <p>Per il Teorema di De Moivre-Laplace / Teorema del Limite Centrale: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
-    <div class="fg"><label class="lab" for="b1_m">Numero di estrazioni m (m = 1: Bernoulli)</label><input type="number" id="b1_m" value="1" min="1" max="100" step="1"></div>
+    <p>Popolazione \(B(m, p)\): \(\mu = mp\), \(\sigma^2 = mp(1-p)\).</p>
+    <p>Per il teorema di De Moivre-Laplace / TLC: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
+    <div class="fg"><label class="lab" for="b1_m">Numero di prove m (m = 1: Bernoulli)</label><input type="number" id="b1_m" value="1" min="1" max="100" step="1"></div>
     <div class="fg"><label class="lab" for="b1_p">Probabilità di successo p <span class="val" id="b1_p_val">0.1</span></label>
       <input type="range" id="b1_p" min="0.01" max="0.99" step="0.01" value="0.1"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
     <div class="size-inputs" data-seed="3000"></div>
     <div class="fg chk"><label><input type="checkbox" id="b1_std"> Mostra la media standardizzata Z_n</label>
       <label><input type="checkbox" id="b1_fixed" checked> Assi fissi</label></div>
-    <button class="btn" id="b1_new">Nuova simulazione</button>
+    <button class="btn" id="b1_new">Nuovi campioni</button>
   </div>
   <div class="main">
     <div class="size-slider" data-id="b1"></div>
@@ -88,13 +88,13 @@
 <div class="tab" id="tab_b2">
   <div class="sidebar" data-id="b2">
     <p>Media standardizzata $$Z_n = \frac{\bar X_n - mp}{\sqrt{mp(1-p)/n}} \approx N(0,1)$$</p>
-    <p>Maggiore è la distanza di \(p\) da 0.5, maggiore è l'asimmetria della populazione
-       e maggiore è la dimensione \(n\) necessaria per una buona approssimazione normale.</p>
-    <div class="fg"><label class="lab" for="b2_p">Valori di p (separati da virgola, fino a 9)</label><input type="text" id="b2_p" value="0.01, 0.05, 0.1, 0.25, 0.5, 0.9"></div>
-    <div class="fg"><label class="lab" for="b2_m">Numero di estrazioni m (m = 1: Bernoulli)</label><input type="number" id="b2_m" value="1" min="1" max="100" step="1"></div>
+    <p>Più \(p\) è lontano da 0.5, più la popolazione è asimmetrica
+       e più grande deve essere \(n\) per una buona approssimazione normale.</p>
+    <div class="fg"><label class="lab" for="b2_p">Valori di p (separati da virgole, al massimo 9)</label><input type="text" id="b2_p" value="0.01, 0.05, 0.1, 0.25, 0.5, 0.9"></div>
+    <div class="fg"><label class="lab" for="b2_m">Numero di prove m (m = 1: Bernoulli)</label><input type="number" id="b2_m" value="1" min="1" max="100" step="1"></div>
     <div class="size-inputs" data-seed="4000"></div>
     <div class="fg chk"><label><input type="checkbox" id="b2_fixed" checked> Assi fissi</label></div>
-    <button class="btn" id="b2_new">Nuova simulazione</button>
+    <button class="btn" id="b2_new">Nuovi campioni</button>
   </div>
   <div class="main">
     <div class="size-slider" data-id="b2"></div>
@@ -106,15 +106,15 @@
 <!-- ===================== 3. Popolazione uniforme ===================== -->
 <div class="tab" id="tab_u">
   <div class="sidebar" data-id="u">
-    <p>Population \(U(a, b)\): \(\mu = (a+b)/2\), \(\sigma = (b-a)/\sqrt{12}\).</p>
-    <p>By the CLT: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
-    <div class="fg"><label class="lab" for="u_a">Limite inferiore a</label><input type="number" id="u_a" value="0" step="1"></div>
-    <div class="fg"><label class="lab" for="u_b">Limite Superiore b</label><input type="number" id="u_b" value="20" step="1"></div>
-    <div class="fg"><label class="lab" for="u_N">Population draws (left plot)</label><input type="number" id="u_N" value="1000" min="50" step="100"></div>
+    <p>Popolazione \(U(a, b)\): \(\mu = (a+b)/2\), \(\sigma = (b-a)/\sqrt{12}\).</p>
+    <p>Per il TLC: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
+    <div class="fg"><label class="lab" for="u_a">Estremo inferiore a</label><input type="number" id="u_a" value="0" step="1"></div>
+    <div class="fg"><label class="lab" for="u_b">Estremo superiore b</label><input type="number" id="u_b" value="20" step="1"></div>
+    <div class="fg"><label class="lab" for="u_N">Estrazioni dalla popolazione (grafico a sinistra)</label><input type="number" id="u_N" value="1000" min="50" step="100"></div>
     <div class="size-inputs" data-seed="1000"></div>
     <div class="fg chk"><label><input type="checkbox" id="u_std"> Mostra la media standardizzata Z_n</label>
       <label><input type="checkbox" id="u_fixed" checked> Assi fissi</label></div>
-    <button class="btn" id="u_new">Nuova simulazione</button>
+    <button class="btn" id="u_new">Nuovi campioni</button>
   </div>
   <div class="main">
     <div class="size-slider" data-id="u"></div>
@@ -128,7 +128,7 @@
 
 <script>
 // =====================================================================
-//  TEOREMA DEL LIMITE CENTRALE — popolazioni Binomiale e Uniforme
+//  TEOREMA DEL LIMITE CENTRALE — popolazioni binomiale e uniforme
 //  X_1, ..., X_n iid (mu, sigma^2):  Xbar_n ≈ N(mu, sigma^2/n)
 //  Versione HTML/JavaScript dell'app Shiny
 // =====================================================================
@@ -322,7 +322,7 @@ function distPlot(v, breaks, mu, se, fixed, xlimFixed, ymaxFixed, main, sub, xla
       xaxis: xa, yaxis: ya, showlegend: false, hoverinfo: "skip" }
   ];
   return { tracce, xaxis: { ...asse(pad(...xlim)), title: { text: titoloX(xlab, sub), font: { size: 12 } } },
-           yaxis: { ...asse([0, ylim[1] * 1.04]), title: { text: "density" } }, main };
+           yaxis: { ...asse([0, ylim[1] * 1.04]), title: { text: "densità" } }, main };
 }
 
 function disegnaSingolo(id, d) {
@@ -341,15 +341,15 @@ document.querySelectorAll(".size-inputs").forEach(div => {
   const id = div.closest(".sidebar").dataset.id, seed = div.dataset.seed;
   const campo = (suf, lab, val, extra) => `<div class="fg"><label class="lab" for="${id}_${suf}">${lab}</label>
     <input type="number" id="${id}_${suf}" value="${val}" ${extra}></div>`;
-  div.innerHTML = campo("min", "Min dimensione campione", 1, 'min="1" step="10"') +
-                  campo("max", "Max dimensione campione", 1000, 'min="2" step="50"') +
-                  campo("step", "Intervallo", 10, 'min="1" step="5"') +
-                  campo("R", "Numero of campioni", 200, 'min="10" step="50"') +
-                  campo("seed", "Seed", seed, "");
+  div.innerHTML = campo("min", "Numerosità campionaria minima", 1, 'min="1" step="10"') +
+                  campo("max", "Numerosità campionaria massima", 1000, 'min="2" step="50"') +
+                  campo("step", "Passo", 10, 'min="1" step="5"') +
+                  campo("R", "Numero di campioni", 200, 'min="10" step="50"') +
+                  campo("seed", "Seme", seed, "");
 });
 document.querySelectorAll(".size-slider").forEach(div => {
   const id = div.dataset.id;
-  div.innerHTML = `<div class="fg"><label class="lab" for="${id}_size">Dimensione campione n (premi ▶ per avviare)
+  div.innerHTML = `<div class="fg"><label class="lab" for="${id}_size">Numerosità campionaria n (premi ▶ per l'animazione)
       <span class="val" id="${id}_size_val">1</span></label>
     <div class="slider-row"><div><input type="range" id="${id}_size" min="1" max="1000" step="10" value="1">
       <div class="lim"><span id="${id}_size_min">1</span><span id="${id}_size_max">1000</span></div></div>
@@ -367,7 +367,7 @@ function sizesOf(id) {
 }
 function getM(id) {
   const m = Math.trunc(num(id + "_m"));
-  need(!isNaN(m) && m >= 1 && m <= 100, "m must be an integer between 1 and 100");
+  need(!isNaN(m) && m >= 1 && m <= 100, "m deve essere un intero compreso tra 1 e 100");
   return m;
 }
 
@@ -429,8 +429,8 @@ function renderB1() {
     { type: "scatter", mode: "markers", x: k, y: pmf, marker: { opacity: 0, size: 12 }, showlegend: false,
       hovertemplate: "x = %{x}<br>P = %{y:.4f}<extra></extra>" },
     { type: "scatter", mode: "lines", x: [q.mu, q.mu], y: [0, ymax * 1.04], line: { color: "blue", width: 2 }, showlegend: false, hoverinfo: "skip" }
-  ], { title: { text: `Distribuzione Binomiale  B(${q.m}, ${q.p.toFixed(2)})`, font: { size: 14 } }, font,
-       xaxis: { ...asse(pad(0, q.m)), title: { text: titoloX("x", `media = ${q.mu.toFixed(3)}, sd = ${q.sigma.toFixed(3)}, skewness = ${q.g1.toFixed(3)}`), font: { size: 12 } } },
+  ], { title: { text: `Distribuzione binomiale B(${q.m}, ${q.p.toFixed(2)})`, font: { size: 14 } }, font,
+       xaxis: { ...asse(pad(0, q.m)), title: { text: titoloX("x", `media = ${q.mu.toFixed(3)}, ds = ${q.sigma.toFixed(3)}, asimmetria = ${q.g1.toFixed(3)}`), font: { size: 12 } } },
        yaxis: { ...asse([0, ymax * 1.04]), title: { text: "probabilità" } },
        plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 75 } }, cfg);
 
@@ -444,26 +444,26 @@ function renderB1() {
   if ($("b1_std").checked) {
     const z = s.m.map(v => (v - q.mu) / se);
     d = distPlot(z, latticeBreaks(z, 1 / (s.n * se), -q.mu / se), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
-                 "Media campionaria standardizzata - Popolazione Binomiale", `dimensione campione = ${s.n}`, "z<sub>n</sub>");
+                 "Media campionaria standardizzata - popolazione binomiale", `numerosità campionaria = ${s.n}`, "z<sub>n</sub>");
   } else {
     d = distPlot(s.m, latticeBreaks(s.m, 1 / s.n, 0), q.mu, se, fixed,
                  [Math.max(0, q.mu - 3.5 * seMin), Math.min(q.m, q.mu + 3.5 * seMin)], 1.12 * peak(seMax),
-                 "Distribuzione media campionaria - Popolazione Binomiale", `dimensione campione = ${s.n}`, "media campionaria");
+                 "Distribuzione della media campionaria - popolazione binomiale", `numerosità campionaria = ${s.n}`, "media campionaria");
   }
   disegnaSingolo("b1_plot", d);
 
   $("b1_tab").innerHTML = tabella(["Quantità", "Simulato", "Teorico", "Normale"], [
-    ["Valore atteso delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
-    ["Deviazione standard delle medie campionari", f4(sd(s.m)), f4(q.sigma / Math.sqrt(s.n)), ""],
-    ["Skewness delle medie campionari", f4(skewness(s.m)), f4(q.g1 / Math.sqrt(s.n)), f4(0)],
-    ["Regola pratica: min(np, n(1-p)) ≥ 5", "", f4(Math.min(s.n * q.m * q.p, s.n * q.m * (1 - q.p))), ""]
+    ["Media delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
+    ["Deviazione standard delle medie campionarie", f4(sd(s.m)), f4(q.sigma / Math.sqrt(s.n)), ""],
+    ["Asimmetria delle medie campionarie", f4(skewness(s.m)), f4(q.g1 / Math.sqrt(s.n)), f4(0)],
+    ["Regola empirica: min(nmp, nm(1-p)) ≥ 5", "", f4(Math.min(s.n * q.m * q.p, s.n * q.m * (1 - q.p))), ""]
   ]);
 }
 
 // ======================= 2. Binomiale: diversi valori di p ========================
 function b2Sim() {
   const ps = parseP($("b2_p").value);
-  need(ps.length > 0, "Assegna almeno un valore di p in (0, 1)");
+  need(ps.length > 0, "Inserisci almeno un valore di p in (0, 1)");
   const m = getM("b2"), sizes = sizesOf("b2"), R = Math.floor(num("b2_R")), seed = num("b2_seed");
   return memo("b2", [ps, m, sizes, R, seed], () => ps.map(p => {
     const sigma = Math.sqrt(m * p * (1 - p));
@@ -487,27 +487,27 @@ function renderB2() {
     const s = pick(q.sim, size), se = q.sigma / Math.sqrt(s.n), z = s.m.map(v => (v - q.mu) / se);
     const ax = i === 0 ? "" : String(i + 1);
     const d = distPlot(z, latticeBreaks(z, 1 / (s.n * se), -q.mu / se), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
-                       `p = ${fmtG(q.p)}`, `n = ${s.n}, skewness = ${(q.g1 / Math.sqrt(s.n)).toFixed(2)}`, "z<sub>n</sub>", ax);
+                       `p = ${fmtG(q.p)}`, `n = ${s.n}, asimmetria = ${(q.g1 / Math.sqrt(s.n)).toFixed(2)}`, "z<sub>n</sub>", ax);
     tracce = tracce.concat(d.tracce);
     const r = Math.floor(i / nc), c = i % nc;
     const w = (1 - gx * (nc - 1)) / nc, h = (1 - gy * (nr - 1) - 0.05) / nr;
     const x0 = c * (w + gx), y1 = 1 - r * (h + gy) - 0.02;
     layout["xaxis" + ax] = { ...d.xaxis, domain: [x0, x0 + w], anchor: "y" + ax, title: { ...d.xaxis.title, standoff: 4 } };
-    layout["yaxis" + ax] = { ...d.yaxis, domain: [y1 - h, y1], anchor: "x" + ax, title: { text: "density", standoff: 2 } };
+    layout["yaxis" + ax] = { ...d.yaxis, domain: [y1 - h, y1], anchor: "x" + ax, title: { text: "densità", standoff: 2 } };
     layout.annotations.push({ text: `<b>${d.main}</b>`, x: x0 + w / 2, y: y1, xref: "paper", yref: "paper",
                               xanchor: "center", yanchor: "bottom", showarrow: false, font: { size: 13 } });
     righe.push([fmtG(q.p), String(s.n), f4(Math.min(s.n * q.m * q.p, s.n * q.m * (1 - q.p))), f4(mean(z)), f4(sd(z)),
                 f4(skewness(z), "NA"), f4(q.g1 / Math.sqrt(s.n)), f4(z.filter(v => Math.abs(v) > 1.959963984540054).length / z.length)]);
   });
   Plotly.react("b2_plot", tracce, layout, cfg);
-  $("b2_tab").innerHTML = tabella(["p", "n", "min(np, n(1-p))", "Media di Z_n", "Dev. Std. di Z_n",
-                                   "Skewness (sim.)", "Skewness (teor.)", "P(|Z_n| > 1.96) (sim.)"], righe);
+  $("b2_tab").innerHTML = tabella(["p", "n", "min(nmp, nm(1-p))", "Media di Z_n", "Dev. std. di Z_n",
+                                   "Asimmetria (sim.)", "Asimmetria (teor.)", "P(|Z_n| > 1.96) (sim.)"], righe);
 }
 
 // ========================= 3. Popolazione uniforme =========================
 function uPars() {
   const a = num("u_a"), b = num("u_b");
-  need(!isNaN(a) && !isNaN(b) && b > a, "b deve risultare > a");
+  need(!isNaN(a) && !isNaN(b) && b > a, "b deve essere > a");
   return { a, b, mu: (a + b) / 2, sigma: (b - a) / Math.sqrt(12) };
 }
 
@@ -527,7 +527,7 @@ function renderU() {
         marker: { color: "red", line: { color: "black", width: 1 } }, showlegend: false, hovertemplate: "%{x:.4g}<br>densità %{y:.4f}<extra></extra>" },
       { type: "scatter", mode: "lines", x: pad(q.a, q.b), y: [dens, dens], line: { color: "black", width: 2 }, showlegend: false, hoverinfo: "skip" },
       { type: "scatter", mode: "lines", x: [q.mu, q.mu], y: [0, ymax * 1.04], line: { color: "blue", width: 2 }, showlegend: false, hoverinfo: "skip" }
-    ], { title: { text: `Popolazione Uniforme U(${fmtG(q.a)}, ${fmtG(q.b)})`, font: { size: 14 } }, font, bargap: 0,
+    ], { title: { text: `Distribuzione uniforme U(${fmtG(q.a)}, ${fmtG(q.b)})`, font: { size: 14 } }, font, bargap: 0,
          xaxis: { ...asse(pad(q.a, q.b)), title: { text: titoloX("X", `N = ${N}`), font: { size: 12 } } },
          yaxis: { ...asse([0, ymax * 1.04]), title: { text: "densità" } },
          plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 45, b: 75 } }, cfg);
@@ -549,18 +549,18 @@ function renderU() {
   if ($("u_std").checked) {
     const z = s.m.map(v => (v - q.mu) / se);
     d = distPlot(z, sturges(z), 0, 1, fixed, [-4, 4], 1.12 * dnorm(0),
-                 "Media campionaria standardizzata - Popolazione Uniforme", `dimensione campione = ${s.n}`, "z<sub>n</sub>");
+                 "Media campionaria standardizzata - popolazione uniforme", `numerosità campionaria = ${s.n}`, "z<sub>n</sub>");
   } else {
     const seMin = q.sigma / Math.sqrt(num("u_min"));
     d = distPlot(s.m, sturges(s.m), q.mu, se, fixed, [q.mu - 2 * seMin, q.mu + 2 * seMin],
                  1.12 * peak(q.sigma / Math.sqrt(num("u_max"))),
-                 "Distribuzione media campionaria - Popolazione Uniforme", `dimensione = ${s.n}`, "media campionaria");
+                 "Distribuzione della media campionaria - popolazione uniforme", `numerosità campionaria = ${s.n}`, "media campionaria");
   }
   disegnaSingolo("u_plot", d);
   $("u_tab").innerHTML = tabella(["Quantità", "Simulato", "Teorico", "Normale"], [
-    ["Valore atteso delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
-    ["Deviazione standard delle medie campionari", f4(sd(s.m)), f4(se), ""],
-    ["Skewness delle medie campionari", f4(skewness(s.m)), f4(0), f4(0)]
+    ["Media delle medie campionarie", f4(mean(s.m)), f4(q.mu), ""],
+    ["Deviazione standard delle medie campionarie", f4(sd(s.m)), f4(se), ""],
+    ["Asimmetria delle medie campionarie", f4(skewness(s.m)), f4(0), f4(0)]
   ]);
 }
 
