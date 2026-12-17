@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulazione di intervalli di confidenza</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 4px 0 8px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  input[type=number], select { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  input[type=number]:focus, select:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  button.btn { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 10px; border-top: 1px solid #ddd; }
+  td:last-child { text-align: right; white-space: nowrap; }
+  #ci_plot { width: 100%; height: 600px; }
+</style>
+</head>
+<body>
+
+<h2>Simulazione di intervalli di confidenza</h2>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div class="help">Considerati numerosi campioni di numerosità n, costruisce un intervallo di confidenza da
+      ciascuno. Si osserva quindi la proporzione di intervalli che contiene il vero parametro. Gli intervalli che
+      non lo contengono sono in rosso.</div>
+
+    <div class="fg"><label class="lab" for="ci_type">Tipo di intervallo di confidenza:</label>
+      <select id="ci_type">
+        <option value="mean_known_var">Media (varianza nota, intervallo z)</option>
+        <option value="mean">Media (varianza ignota, intervallo t)</option>
+        <option value="variance">Varianza (intervallo chi-quadrato)</option>
+        <option value="proportion">Proporzione (intervallo normale/Wald)</option>
+      </select></div>
+
+    <div class="fg"><label class="lab">Numerosità campionaria (n): <span class="val" id="n_v">20</span></label>
+      <input type="range" id="n" min="3" max="300" step="1" value="20"><div class="lim"><span>3</span><span>300</span></div></div>
+    <div class="fg"><label class="lab">Numero di intervalli simulati: <span class="val" id="n_sim_v">100</span></label>
+      <input type="range" id="n_sim" min="10" max="500" step="10" value="100"><div class="lim"><span>10</span><span>500</span></div></div>
+    <div class="fg"><label class="lab">Livello di confidenza: <span class="val" id="conf_v">0.95</span></label>
+      <input type="range" id="conf" min="0.5" max="0.999" step="0.005" value="0.95"><div class="lim"><span>0.5</span><span>0.999</span></div></div>
+
+    <div data-tipo="mean_known_var">
+      <div class="fg"><label class="lab" for="mu_known">Vera media della popolazione (μ):</label><input type="number" id="mu_known" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="sigma_known">Vera deviazione standard (nota) della popolazione (σ):</label><input type="number" id="sigma_known" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-tipo="mean">
+      <div class="fg"><label class="lab" for="mu">Vera media della popolazione (μ):</label><input type="number" id="mu" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="sigma">Vera deviazione standard della popolazione (σ):</label><input type="number" id="sigma" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-tipo="variance">
+      <div class="fg"><label class="lab" for="mu_var">Vera media della popolazione (μ, valore qualsiasi):</label><input type="number" id="mu_var" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="sigma2">Vera varianza della popolazione (σ²):</label><input type="number" id="sigma2" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-tipo="proportion">
+      <div class="fg"><label class="lab">Vera proporzione (p): <span class="val" id="p_v">0.5</span></label>
+        <input type="range" id="p" min="0.01" max="0.99" step="0.01" value="0.5"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
+    </div>
+
+    <button class="btn" id="resample">↻ Simula di nuovo</button>
+    <hr>
+    <h4>Copertura empirica</h4>
+    <div id="coverage_table"></div>
+  </div>
+
+  <div class="main">
+    <div id="ci_plot"></div>
+    <p style="margin-top:16px">La linea verticale blu indica il vero valore del parametro. Ogni segmento orizzontale è
+      un intervallo di confidenza simulato: i segmenti neri contengono il vero valore, quelli rossi no. Con un
+      <strong>livello di confidenza</strong> ad esempio del 95%, ci si aspetta che circa il 5% degli intervalli
+      simulati non contenga il parametro — è esattamente ciò che il livello di confidenza garantisce, nel lungo
+      periodo, su campionamenti ripetuti.</p>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Simulazione di intervalli di confidenza — versione HTML/JavaScript
+//  Intervalli z (media, varianza nota), t (media, varianza ignota),
+//  chi-quadrato (varianza) e normale/Wald (proporzione)
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// ---- generatore con seme (mulberry32) e normali (Box–Muller) -----------------
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+let spare = null;
+function rnorm1() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - rng(), v = rng(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+
+// ---- funzioni di distribuzione ---------------------------------------------------
+function lgamma(z) {                                   // Lanczos (g = 7)
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+             12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+  z -= 1; let x = c[0]; for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function pgammaReg(a, x) {                             // P(a, x) regolarizzata inferiore
+  if (x <= 0) return 0;
+  const lf = a * Math.log(x) - x - lgamma(a);
+  if (x < a + 1) { let s = 1 / a, t = s; for (let n = 1; n < 1000; n++) { t *= x / (a + n); s += t; if (t < s * 1e-16) break; } return Math.exp(lf) * s; }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+  return 1 - Math.exp(lf) * h;
+}
+function betacf(a, b, x) {
+  let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d;
+  for (let m = 1; m <= 1000; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const dnorm = (x, m = 0, s = 1) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const pnorm = (x, m = 0, s = 1) => { const z = (x - m) / s, p = 0.5 * pgammaReg(0.5, z * z / 2); return z >= 0 ? 0.5 + p : 0.5 - p; };
+function qnorm(p, m = 0, s = 1) {                      // Acklam + un passo di Newton
+  if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239],
+        b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1],
+        c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+        d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  let q, r, x;
+  if (p < 0.02425) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else if (p > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else { q = p - 0.5; r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+  const e = pnorm(x) - p; x -= e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / (1 + x * e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / 2);
+  return m + s * x;
+}
+function dchisq(x, df) {
+  if (x < 0) return 0;
+  if (x === 0) return df < 2 ? Infinity : df === 2 ? 0.5 : 0;
+  return Math.exp((df / 2 - 1) * Math.log(x) - x / 2 - (df / 2) * Math.LN2 - lgamma(df / 2));
+}
+const pchisq = (x, df) => pgammaReg(df / 2, x / 2);
+function qchisq(p, df) {
+  if (p <= 0) return 0; let lo = 0, hi = Math.max(1, df);
+  while (pchisq(hi, df) < p) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pchisq(m, df) < p) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  return (lo + hi) / 2;
+}
+const dt = (x, df) => Math.exp(lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + x * x / df));
+const pt = (t, df) => { const p = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5); return t > 0 ? 1 - p : p; };
+function qt(p, df) {
+  if (p === 0.5) return 0;
+  const up = p > 0.5, pp = up ? p : 1 - p; let lo = 0, hi = 1;
+  while (pt(hi, df) < pp) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pt(m, df) < pp) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  const q = (lo + hi) / 2; return up ? q : -q;
+}
+
+
+// ---- funzioni di simulazione: ognuna restituisce { lower, upper, covered } ---------
+const rnormS = (n, mu, s) => Array.from({ length: n }, () => mu + s * rnorm1());
+const meanOf = x => x.reduce((a, b) => a + b, 0) / x.length;
+const varOf = x => { const m = meanOf(x); return x.reduce((a, v) => a + (v - m) ** 2, 0) / (x.length - 1); };
+function simula(nSim, f) {
+  const out = { lower: [], upper: [], covered: [] };
+  for (let i = 0; i < nSim; i++) { const [l, u, c] = f(); out.lower.push(l); out.upper.push(u); out.covered.push(c ? 1 : 0); }
+  return out;
+}
+function meanKnownVar(nSim, n, mu, sigma, conf) {
+  const margin = qnorm(1 - (1 - conf) / 2) * sigma / Math.sqrt(n);
+  return simula(nSim, () => { const xb = meanOf(rnormS(n, mu, sigma)), l = xb - margin, u = xb + margin; return [l, u, l <= mu && u >= mu]; });
+}
+function meanCI(nSim, n, mu, sigma, conf) {
+  const tc = qt(1 - (1 - conf) / 2, n - 1);
+  return simula(nSim, () => { const x = rnormS(n, mu, sigma), xb = meanOf(x), m = tc * Math.sqrt(varOf(x)) / Math.sqrt(n);
+    return [xb - m, xb + m, xb - m <= mu && xb + m >= mu]; });
+}
+function varianceCI(nSim, n, mu, sigma2, conf) {
+  const a = 1 - conf, lo = qchisq(a / 2, n - 1), hi = qchisq(1 - a / 2, n - 1);
+  return simula(nSim, () => { const s2 = varOf(rnormS(n, mu, Math.sqrt(sigma2))), l = (n - 1) * s2 / hi, u = (n - 1) * s2 / lo;
+    return [l, u, l <= sigma2 && u >= sigma2]; });
+}
+function proportionCI(nSim, n, p, conf) {
+  const z = qnorm(1 - (1 - conf) / 2);
+  return simula(nSim, () => { let k = 0; for (let i = 0; i < n; i++) if (rng() < p) k++;
+    const ph = k / n, m = z * Math.sqrt(ph * (1 - ph) / n), l = Math.max(0, ph - m), u = Math.min(1, ph + m);
+    return [l, u, l <= p && u >= p]; });
+}
+
+// ---- stato: il seme aumenta a ogni modifica degli input o con "Simula di nuovo" ----------
+let seme = 1;
+const num = id => Number($(id).value);
+const tipo = () => $("ci_type").value;
+const r1 = v => String(Math.round(v * 10) / 10);                   // round(x, 1) stampato da R
+
+function simResults() {
+  setSeed(seme + 123); spare = null;
+  const n = num("n"), nSim = num("n_sim"), conf = num("conf");
+  switch (tipo()) {
+    case "mean_known_var": return { d: meanKnownVar(nSim, n, num("mu_known"), num("sigma_known"), conf), truth: num("mu_known"), label: "μ" };
+    case "mean":           return { d: meanCI(nSim, n, num("mu"), num("sigma"), conf), truth: num("mu"), label: "μ" };
+    case "variance":       return { d: varianceCI(nSim, n, num("mu_var"), num("sigma2"), conf), truth: num("sigma2"), label: "σ²" };
+    default:               return { d: proportionCI(nSim, n, num("p"), conf), truth: num("p"), label: "p" };
+  }
+}
+
+function render() {
+  document.querySelectorAll("[data-tipo]").forEach(el => { el.style.display = el.dataset.tipo === tipo() ? "" : "none"; });
+  const res = simResults(), d = res.d, truth = res.truth, nSim = d.lower.length, conf = num("conf");
+  if (![...d.lower, ...d.upper, truth].every(Number.isFinite)) { Plotly.purge("ci_plot"); $("coverage_table").innerHTML = ""; return; }
+  const nonCop = d.covered.filter(c => c === 0).length;
+
+  // grafico: un segmento per intervallo (il primo in alto), neri se contengono il parametro, rossi altrimenti
+  const lo = Math.min(...d.lower, truth), hi = Math.max(...d.upper, truth), pad = Math.max((hi - lo) * 0.05, 0.05);
+  const xl = [lo - pad, hi + pad], dx = (xl[1] - xl[0]) * 0.04, yr = [0 - (nSim + 2) * 0.04, (nSim + 2) * 1.04];
+  const gruppo = c => { const xs = [], ys = [], px = [], py = [], txt = [];
+    d.lower.forEach((l, i) => { if (d.covered[i] !== c) return; const y = nSim - i;
+      xs.push(l, d.upper[i], null); ys.push(y, y, null); px.push(l, d.upper[i]); py.push(y, y);
+      const t = `Intervallo ${i + 1}: [${l.toFixed(4)}, ${d.upper[i].toFixed(4)}]`; txt.push(t, t); });
+    return { xs, ys, px, py, txt }; };
+  const tracce = [];
+  [[1, "black"], [0, "red"]].forEach(([c, col]) => {
+    const g = gruppo(c);
+    tracce.push({ type: "scatter", mode: "lines", x: g.xs.length ? g.xs : [null], y: g.ys.length ? g.ys : [null], line: { color: col, width: 1 }, hoverinfo: "skip", showlegend: false });
+    tracce.push({ type: "scatter", mode: "markers", x: g.px, y: g.py, marker: { color: col, size: 4 }, text: g.txt, hovertemplate: "%{text}<extra></extra>", showlegend: false });
+  });
+  tracce.push({ type: "scatter", mode: "lines", x: [truth, truth], y: yr, line: { color: "blue", width: 2 }, hoverinfo: "skip", showlegend: false });
+  Plotly.react("ci_plot", tracce, {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `Intervalli di confidenza al ${r1(conf * 100)}% simulati per ${res.label}  (${nonCop} su ${nSim} non lo contengono)`, font: { size: 14 } },
+    xaxis: { range: [xl[0] - dx, xl[1] + dx], title: { text: "Valore" }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" },
+    yaxis: { range: yr, showticklabels: false, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333" },
+    plot_bgcolor: "white", paper_bgcolor: "white", hovermode: "closest", margin: { l: 30, r: 20, t: 50, b: 55 }
+  }, { responsive: true, displaylogo: false });
+
+  const cop = d.covered.reduce((a, b) => a + b, 0) / nSim;
+  const ampiezza = d.upper.reduce((a, u, i) => a + u - d.lower[i], 0) / nSim;
+  $("coverage_table").innerHTML = `<table>
+    <tr><td>Livello di confidenza nominale</td><td>${r1(conf * 100)}%</td></tr>
+    <tr><td>Copertura empirica</td><td>${r1(100 * cop)}%</td></tr>
+    <tr><td>Intervalli che non contengono il parametro</td><td>${nonCop}</td></tr>
+    <tr><td>Ampiezza media degli intervalli</td><td>${String(Math.round(ampiezza * 1e4) / 1e4)}</td></tr></table>`;
+}
+
+// ---- eventi ----------------------------------------------------------------------------
+["n", "n_sim", "conf", "p"].forEach(id => $(id).addEventListener("input", () => { $(id + "_v").textContent = $(id).value; }));
+$("sidebar").addEventListener("input", e => { if (e.target.id !== "resample") { seme++; render(); } });
+$("resample").onclick = () => { seme++; render(); };
+
+render();
+</script>
+</body>
+</html>
